@@ -1,0 +1,60 @@
+import { primaryKey } from "drizzle-orm/cockroach-core";
+import { boolean, integer, pgTable, pgEnum, timestamp, varchar, foreignKey } from "drizzle-orm/pg-core";
+
+export const roleEnum = pgEnum('role', ['admin', 'member', 'invited']);
+
+export const user = pgTable("user", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  username: varchar({ length: 30 }).notNull().unique(),
+  password: varchar().notNull(),
+  about: varchar({ length: 255 }),
+  createdAt: timestamp().notNull().defaultNow()
+});
+
+export const userSocial = pgTable("user_social", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  userId: integer().references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade'}),
+  link: varchar().notNull()
+})
+
+export const group = pgTable("group", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  name: varchar({ length: 60 }).notNull(),
+  description: varchar({length: 1000 }),
+  is_dm: boolean().notNull().default(true),
+  created_at: timestamp().notNull().defaultNow()
+});
+
+export const groupUser = pgTable("group_user", {
+  userId: integer().references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  groupId: integer().references(() => group.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  role: roleEnum().default("member").notNull(),
+  joined_at: timestamp(),
+}, (table) => [
+  primaryKey({columns: [table.userId, table.groupId]})
+]);
+
+export const friend = pgTable("friend", {
+  fromUserId: integer().references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  toUserId: integer().references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  has_accepted: boolean().default(false),
+  created_at: timestamp().defaultNow(),
+}, (table) => [ primaryKey({ columns: [table.fromUserId, table.toUserId]}) ]);
+
+export const message = pgTable("message", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  userId: integer().references(() => user.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+  groupId: integer().references(() => group.id, { onDelete: "cascade", onUpdate: "cascade"}),
+  content: varchar().notNull(),
+  attachmentUrl: varchar(),
+  createdAt: timestamp().defaultNow().notNull(),
+  editedAt: timestamp().defaultNow().notNull(),
+  editRevisions: integer().notNull().default(0)
+})
+
+export const readMessage = pgTable("read_message", {
+  readByUserId: integer().references(() => user.id, { onDelete: "set null", onUpdate: "cascade"}), // user that read the message
+  messageId: integer().references(() => message.id, {onDelete: 'cascade', onUpdate: 'cascade'}),
+  hasRead: boolean().notNull().default(false),
+  readAt: timestamp()
+})
