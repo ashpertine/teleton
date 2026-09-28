@@ -11,11 +11,16 @@ export const user = pgTable("user", {
   createdAt: timestamp().notNull().defaultNow()
 });
 
+export type User = typeof user.$inferSelect;
+export type NewUser = typeof user.$inferInsert;
+
 export const userSocial = pgTable("user_social", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   userId: integer().references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade'}),
   link: varchar().notNull()
-})
+});
+
+export type UserSocial = typeof userSocial.$inferSelect;
 
 export const group = pgTable("group", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
@@ -24,6 +29,8 @@ export const group = pgTable("group", {
   is_dm: boolean().notNull().default(true),
   created_at: timestamp().notNull().defaultNow()
 });
+
+export type Group = typeof group.$inferSelect;
 
 export const groupUser = pgTable("group_user", {
   userId: integer().references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
@@ -34,12 +41,16 @@ export const groupUser = pgTable("group_user", {
   primaryKey({columns: [table.userId, table.groupId]})
 ]);
 
+export type GroupUser = typeof groupUser.$inferSelect;
+
 export const friend = pgTable("friend", {
   fromUserId: integer().references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
   toUserId: integer().references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
   has_accepted: boolean().default(false),
   created_at: timestamp().defaultNow(),
 }, (table) => [ primaryKey({ columns: [table.fromUserId, table.toUserId]}) ]);
+
+export type Friend = typeof friend.$inferSelect;
 
 export const message = pgTable("message", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
@@ -52,9 +63,13 @@ export const message = pgTable("message", {
   editRevisions: integer().notNull().default(0)
 })
 
+export type Message = typeof message.$inferSelect;
+
 export const readMessage = pgTable("read_message", {
   readByUserId: integer().references(() => user.id, { onDelete: "set null", onUpdate: "cascade"}), // user that read the message
   messageId: integer().references(() => message.id, {onDelete: 'cascade', onUpdate: 'cascade'}),
   hasRead: boolean().notNull().default(false),
   readAt: timestamp()
 })
+
+export type ReadMessage = typeof readMessage.$inferSelect;
