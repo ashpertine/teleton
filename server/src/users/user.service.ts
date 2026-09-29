@@ -30,8 +30,8 @@ export class UserService {
     return userRes ?? null;
   } 
 
-  insertUser(newUser: NewUser) {
-    return this.db.insert(user).values(newUser);
+  async insertUser(newUser: NewUser) {
+    return (await this.db.insert(user).values(newUser).returning().onConflictDoNothing())[0] ?? null;
   }
 
   updateUser(userId: number, updateUser: UpdateUser) {

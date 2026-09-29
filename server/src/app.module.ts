@@ -3,7 +3,6 @@ import { DrizzleModule } from '@nestjs/drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { AppController } from './app.controller.ts';
 import { AppService } from './app.service.ts';
-import { AuthService } from './auth/auth.service.ts';
 import { AuthModule } from './auth/auth.module.ts';
 
 @Module({
@@ -15,6 +14,6 @@ import { AuthModule } from './auth/auth.module.ts';
     AuthModule
   ],
   controllers: [AppController],
-  providers: [AppService, AuthService],
+  providers: [AppService],
 })
 export class AppModule {}

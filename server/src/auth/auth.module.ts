@@ -1,11 +1,19 @@
 import { Module } from '@nestjs/common';
 import { UserModule } from '../users/user.module.ts';
 import { AuthService } from './auth.service.ts';
-import { PassportModule } from "@nestjs/passport";
+import { AuthController } from './auth.controller.ts';
 import { LocalStrategy } from './local.strategy.ts';
+import { JwtModule } from "@nestjs/jwt";
+import { JwtStrategy } from './jwt.strategy.ts';
+import { jwtConstants } from './jwt.constants.ts';
 
 @Module({
-  imports: [UserModule, PassportModule],
-  providers: [AuthService, LocalStrategy]
+  imports: [UserModule, JwtModule.register({
+    secret: jwtConstants.secret,
+    signOptions: { expiresIn: '60s'}
+  })],
+  controllers: [AuthController],
+  providers: [AuthService, LocalStrategy, JwtStrategy],
+  exports: [AuthService]
 })
 export class AuthModule {}
