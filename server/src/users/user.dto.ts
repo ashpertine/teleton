@@ -1,15 +1,19 @@
-import { Length, IsNotEmpty, NotContains } from "class-validator";
+import { Matches, MinLength, MaxLength } from "class-validator";
+const usernameMinLength = 3;
+const usernameMaxLength = 20;
+const passwordMinLength = 8;
 
 export class CreateUserDto {
-  @IsNotEmpty()
-  @Length(5)
+  @MinLength(usernameMinLength)
+  @MaxLength(usernameMaxLength)
+  @Matches(/^\w+$/, {
+    message: "username can only contain letters, numbers, and underscores"
+  })
   username: string;
 
-  @IsNotEmpty()
-  @Length(8)
+  @MinLength(passwordMinLength)
   password: string;
 
-  @IsNotEmpty()
-  @Length(8)
+  @MinLength(passwordMinLength)
   confirmPassword: string;
 }

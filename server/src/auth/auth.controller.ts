@@ -29,7 +29,7 @@ export class AuthController {
     
     const userObj = await this.authService.signupUser(username, password);
     return {
-      message: "User created.",
+      message: ["User created."],
       newUser: userObj
     }
   }
