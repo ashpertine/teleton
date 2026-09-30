@@ -1,19 +1,26 @@
 import { useState } from "react";
 import buttonStyle from "./generic/ButtonStyle";
 import ErrorMessageBox from "./generic/ErrorMessageBox";
-import { NavLink, redirect } from "react-router";
+import { NavLink, Form } from "react-router";
 import validator from "validator";
 
 type AuthFormProps = {
-  signUp?: boolean
+  signUp?: boolean,
+  actionData: {
+    message: string[] | string
+  } | null
 }
 
-export default function AuthForm({ signUp = false }: AuthFormProps) {
+export default function AuthForm({ signUp = false, actionData }: AuthFormProps) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState<string[]>([]);
   const url = signUp ? "/api/auth/signup" : "/api/auth/login";
+
+  if(actionData != null) {
+    setErrorMsg([actionData.message].flat())
+  }
 
   const isFormValid = () => {
     const usernameMinLength = 3;
@@ -26,34 +33,10 @@ export default function AuthForm({ signUp = false }: AuthFormProps) {
     else return passwordValid && usernameValid;
   }
 
-  const submitAuth = async (event: React.SubmitEvent) => {
-    event.preventDefault();
-    const response: Response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        username: username,
-        password: password,
-        ...(signUp ? {confirmPassword} : null)
-      })
-    });
-
-
-    if(!response.ok) {
-      const body: {message: string[]} = await response.json();
-      setErrorMsg(body.message);
-    }else {
-      console.log("asdf");
-      return redirect("/login");
-    }
-  }
-
   const isValid = isFormValid();
 
   return <div className="rounded-sm outline-1 outline-mist-600 shadow-xs bg-mist-800 px-4 py-6 w-[98%] min-w-60 sm:w-70 lg:w-80 xl:w-120 mx-auto sm:mx-0">
-    <form method="POST" action={url} onSubmit={submitAuth} className="text-mist-100" onChange={() => setErrorMsg([])}>
+    <Form method="POST" action={url} className="text-mist-100" onChange={() => setErrorMsg([])}>
       <ErrorMessageBox messages={errorMsg} />
       <div className="flex flex-col gap-2 mb-2">
         <label htmlFor="form-username">Username</label>
@@ -80,6 +63,6 @@ export default function AuthForm({ signUp = false }: AuthFormProps) {
         >{signUp? "Sign Up" : "Login"}</button>
         <NavLink to={!signUp ? "/signup" : "/login"} className="text-indigo-300 min-w-0">{!signUp ? "Register an account" : "Already have an account? Login"}</NavLink>
       </div>
-    </form>
+    </Form>
   </div>
 }
