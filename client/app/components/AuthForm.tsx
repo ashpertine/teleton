@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import buttonStyle from "./generic/ButtonStyle";
 import ErrorMessageBox from "./generic/ErrorMessageBox";
+import FlashBox from "./generic/FlashBox";
 import { NavLink, Form } from "react-router";
 import validator from "validator";
 
@@ -8,19 +9,21 @@ type AuthFormProps = {
   signUp?: boolean,
   actionData: {
     message: string[] | string
-  } | null
+  } | null,
+  flash?: string | null
 }
 
-export default function AuthForm({ signUp = false, actionData }: AuthFormProps) {
+export default function AuthForm({ signUp = false, actionData, flash = null }: AuthFormProps) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState<string[]>([]);
-  const url = signUp ? "/api/auth/signup" : "/api/auth/login";
 
-  if(actionData != null) {
-    setErrorMsg([actionData.message].flat())
-  }
+  useEffect(() => {
+    if (actionData != null) {
+      setErrorMsg([actionData.message].flat())
+    }
+  }, [actionData]);
 
   const isFormValid = () => {
     const usernameMinLength = 3;
@@ -29,38 +32,39 @@ export default function AuthForm({ signUp = false, actionData }: AuthFormProps) 
     const usernameValid = username.length >= usernameMinLength && username.length <= usernameMaxLength && validator.matches(username, /^\w+$/);
     const passwordValid = password.length >= passwordMinLength;
     const confirmPasswordValid = confirmPassword.length >= passwordMinLength;
-    if(signUp) return passwordValid && usernameValid && confirmPasswordValid;
+    if (signUp) return passwordValid && usernameValid && confirmPasswordValid;
     else return passwordValid && usernameValid;
   }
 
   const isValid = isFormValid();
 
   return <div className="rounded-sm outline-1 outline-mist-600 shadow-xs bg-mist-800 px-4 py-6 w-[98%] min-w-60 sm:w-70 lg:w-80 xl:w-120 mx-auto sm:mx-0">
-    <Form method="POST" action={url} className="text-mist-100" onChange={() => setErrorMsg([])}>
-      <ErrorMessageBox messages={errorMsg} />
+    <Form method="POST" action={signUp ? "/signup" : "/login"} className="text-mist-100" onChange={() => setErrorMsg([])}>
+      <FlashBox message={flash}></FlashBox>
+      <ErrorMessageBox message={errorMsg} />
       <div className="flex flex-col gap-2 mb-2">
         <label htmlFor="form-username">Username</label>
-        <input type="text" id="form-username" name="username" className="bg-mist-700 rounded-sm p-1 flex-1 focus:outline-1 focus:outline-mist-600" onChange={(event) => setUsername(event.target.value)} placeholder="min. 5 characters" required/>
+        <input type="text" id="form-username" name="username" className="bg-mist-700 rounded-sm p-1 flex-1 focus:outline-1 focus:outline-mist-600" onChange={(event) => setUsername(event.target.value)} placeholder="min. 5 characters" required />
       </div>
-      {signUp ? 
+      {signUp ?
         <div className="flex gap-3 flex-col lg:flex-row">
           <div className="flex flex-col flex-1 min-w-0 gap-2">
             <label htmlFor="form-password" className="block">Password</label>
-            <input type="password" id="form-password" name="password" className="bg-mist-700 rounded-sm p-1 min-w-0 focus:outline-1 focus:outline-mist-600" onChange={(event) => setPassword(event.target.value)} required placeholder="min. 8 characters"/>
+            <input type="password" id="form-password" name="password" className="bg-mist-700 rounded-sm p-1 min-w-0 focus:outline-1 focus:outline-mist-600" onChange={(event) => setPassword(event.target.value)} required placeholder="min. 8 characters" />
           </div>
           <div className="flex flex-col flex-1 min-w-0 gap-2">
             <label htmlFor="form-confirm-password" className="block">Confirm Password</label>
-            <input type="password" id="form-confirm-password" name="confirmPassword" className="bg-mist-700 rounded-sm p-1 min-w-0 focus:outline-1 focus:outline-mist-600" onChange={(event) => setConfirmPassword(event.target.value)} required/>
+            <input type="password" id="form-confirm-password" name="confirmPassword" className="bg-mist-700 rounded-sm p-1 min-w-0 focus:outline-1 focus:outline-mist-600" onChange={(event) => setConfirmPassword(event.target.value)} required />
           </div>
         </div>
-      : <div className="flex flex-col gap-2">
+        : <div className="flex flex-col gap-2">
           <label htmlFor="form-password">Password</label>
-          <input type="password" id="form-password" name="password" className="bg-mist-700 rounded-sm p-1 flex-1 focus:outline-1 focus:outline-mist-600" onChange={(event) => setPassword(event.target.value)} required placeholder="min 8. characters"/>
+          <input type="password" id="form-password" name="password" className="bg-mist-700 rounded-sm p-1 flex-1 focus:outline-1 focus:outline-mist-600" onChange={(event) => setPassword(event.target.value)} required placeholder="min 8. characters" />
         </div>}
       <div className="flex items-center mt-6 flex-wrap gap-2">
-       <button
+        <button
           className={`${buttonStyle} bg-indigo-600 border-indigo-500  disabled:hover:translate-none`} disabled={!isValid}
-        >{signUp? "Sign Up" : "Login"}</button>
+        >{signUp ? "Sign Up" : "Login"}</button>
         <NavLink to={!signUp ? "/signup" : "/login"} className="text-indigo-300 min-w-0">{!signUp ? "Register an account" : "Already have an account? Login"}</NavLink>
       </div>
     </Form>

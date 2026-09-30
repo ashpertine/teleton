@@ -1,14 +1,16 @@
 import { data, redirect } from "react-router";
 import type { Route } from "./+types/login";
 import AuthForm from "~/components/AuthForm";
+import { useSearchParams } from "react-router";
+import { useState, useEffect } from "react";
 
-export function meta({}: Route.MetaArgs) {
+export function meta({ }: Route.MetaArgs) {
   return [
     { title: "Teleton - Login" },
   ]
 }
 
-export async function clientAction({request}: Route.ClientActionArgs) {
+export async function clientAction({ request }: Route.ClientActionArgs) {
   const url = "/api/auth/login"
   const formData = await request.formData();
   const jsonPayload = {
@@ -24,18 +26,34 @@ export async function clientAction({request}: Route.ClientActionArgs) {
     body: JSON.stringify(jsonPayload)
   });
 
-  if(!response.ok) {
-    const body: {message: string[] | string} = await response.json();
-    return {message: body.message}
+  if (!response.ok) {
+    if (response.status === 401) {
+      return { message: "Invalid username/password." }
+    }
+
+    return { message: (await response.json()) };
   }
 
   return redirect("/");
 }
 
 export default function LoginPage({ actionData }: Route.ComponentProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [flashMessage, setFlashMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (String(searchParams.get("boarding")) === "1") {
+      setFlashMessage("Please login to complete registration.");
+
+      const next = new URLSearchParams(searchParams);
+      next.delete("boarding");
+      setSearchParams(next, { replace: true });
+    }
+  }, [flashMessage, searchParams])
+
   return <div className="h-screen bg-mist-900">
     <div className="main-container h-full flex flex-col justify-center mx-0 sm:mx-12 md:mx-32 lg:mx-64">
-      <AuthForm signUp={false} actionData={actionData ?? null}></AuthForm>
+      <AuthForm signUp={false} actionData={actionData ?? null} flash={flashMessage}></AuthForm>
     </div>
   </div>
 }
