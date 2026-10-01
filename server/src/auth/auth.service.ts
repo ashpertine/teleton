@@ -9,14 +9,14 @@ export class AuthService {
   constructor(private userService: UserService, private jwtService: JwtService) {}
 
   async validateUser(username: string, password: string): Promise<User | null> {
-    const user = await this.userService.findUserByName(username);
+    const user = await this.userService.findUserByNameReturnAll(username);
     if(user && await bcrypt.compare(password,  user.password)) return user;
 
     return null;
   }
 
-  async loginUser(user: User) {
-    const payload = { user: user.username, sub: user.id };
+  async loginUser(user: Express.User) {
+    const payload = { user: user.username, sub: user.userId };
     return {
       access_token: this.jwtService.sign(payload)
     };

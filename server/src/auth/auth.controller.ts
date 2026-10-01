@@ -19,7 +19,10 @@ export class AuthController {
   @Get('/profile')
   @UseGuards(JwtAuthGuard)
   async profile(@Req() req: Request) {
-    return this.userService.findUser(req.user!.id);
+    const user = await this.userService.findUser(req.user!.userId);
+    return {
+      profile: user
+    }
   }
 
   @Post('/signup')

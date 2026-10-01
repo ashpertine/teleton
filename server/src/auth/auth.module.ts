@@ -10,7 +10,7 @@ import { jwtConstants } from './jwt.constants.ts';
 @Module({
   imports: [UserModule, JwtModule.register({
     secret: jwtConstants.secret,
-    signOptions: { expiresIn: '60s'}
+    signOptions: { expiresIn: '1d'}
   })],
   controllers: [AuthController],
   providers: [AuthService, LocalStrategy, JwtStrategy],

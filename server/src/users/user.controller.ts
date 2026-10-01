@@ -11,7 +11,7 @@ export class UserController {
   @UseGuards(JwtAuthGuard)
   async getUsers(@Req() req: Request) {
     const user = req.user!;
-    const foundUsers = await this.userSerivce.findAllExcept(user.id);
+    const foundUsers = await this.userSerivce.findAllExcept(user.userId);
     return {
       foundUsers
     }

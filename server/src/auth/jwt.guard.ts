@@ -15,7 +15,7 @@ export class JwtAuthGuard implements CanActivate {
         }
         return resolve(user);
       })(req, res, reject);
-    })
+    });
 
     req.user = user;
     return true;

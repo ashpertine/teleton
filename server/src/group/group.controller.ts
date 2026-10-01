@@ -12,7 +12,7 @@ export class GroupController {
   async createNewDm(@Req() req: Request) {
     const user = req.user!;
     const { toUser } = req.body as { toUser: number };
-    const newDmGroup = await this.groupService.insertDm(user.id, Number(toUser));
+    const newDmGroup = await this.groupService.insertDm(user.userId, Number(toUser));
     return {
       newDmGroup
     }
@@ -23,7 +23,7 @@ export class GroupController {
   async createNewGroup(@Req() req: Request) {
     const user = req.user!;
     const { toUsers, name } = req.body as { toUsers: number[], name?: string };
-    const newGroup = await this.groupService.insertGroup(user.id, toUsers, name ?? null);
+    const newGroup = await this.groupService.insertGroup(user.userId, toUsers, name ?? null);
     return { 
       newGroup
     }

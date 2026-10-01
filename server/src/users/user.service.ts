@@ -17,22 +17,31 @@ export class UserService {
     private readonly db: NodePgDatabase
   ) {}
 
-  findAll() {
-    return this.db.select().from(user);
+  findAll(): Promise<Omit<User, "password">[]>  {
+    return this.db.select({ id: user.id, username: user.username, about: user.about, createdAt: user.createdAt}).from(user);
   }
 
-  findAllExcept(userId: number) {
-    return this.db.select().from(user).where(ne(user.id, userId));
+  findAllExcept(userId: number): Promise<Omit<User, "password">[]>  {
+    return this.db.select({ id: user.id, username: user.username, about: user.about, createdAt: user.createdAt}).from(user).where(ne(user.id, userId));
   }
 
-  async findUser(userId: number) {
+  async findUser(userId: number): Promise<Omit<User, "password"> | null> {
+    return (await this.db.select({ id: user.id, username: user.username, about: user.about, createdAt: user.createdAt}).from(user).where(eq(user.id, userId)).limit(1))[0] ?? null;
+  }
+
+  async findUserByName(username: string): Promise<Omit<User, "password"> | null> {
+    const [userRes] = await this.db.select({ id: user.id, username: user.username, about: user.about, createdAt: user.createdAt}).from(user).where(eq(user.username, username)).limit(1);
+    return userRes ?? null;
+  }
+
+  async findUserReturnAll(userId: number): Promise<User| null> {
     return (await this.db.select().from(user).where(eq(user.id, userId)).limit(1))[0] ?? null;
   }
 
-  async findUserByName(username: string) {
+  async findUserByNameReturnAll(username: string): Promise<User | null> {
     const [userRes] = await this.db.select().from(user).where(eq(user.username, username)).limit(1);
     return userRes ?? null;
-  } 
+  }
 
   async insertUser(newUser: NewUser) {
     return (await this.db.insert(user).values(newUser).returning().onConflictDoNothing())[0] ?? null;
