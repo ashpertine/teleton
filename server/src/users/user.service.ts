@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { user, type User, type NewUser } from '../db/schema.ts';
-import { eq, Update } from 'drizzle-orm';
+import { eq, ne, Update } from 'drizzle-orm';
 
 type UpdateUser = {
   password?: string,
@@ -19,6 +19,10 @@ export class UserService {
 
   findAll() {
     return this.db.select().from(user);
+  }
+
+  findAllExcept(userId: number) {
+    return this.db.select().from(user).where(ne(user.id, userId));
   }
 
   async findUser(userId: number) {

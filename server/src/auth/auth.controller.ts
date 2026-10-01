@@ -1,5 +1,5 @@
-import { Controller, Request, Post, Get, UseGuards, HttpException, HttpStatus, Body } from "@nestjs/common";
-import { type Request as ExpressRequest } from "express";
+import { Controller, Req, Post, Get, UseGuards, HttpException, HttpStatus, Body } from "@nestjs/common";
+import { type Request } from "express";
 import { AuthService } from "./auth.service.ts";
 import { UserService } from "../users/user.service.ts";
 import { LocalAuthGuard } from "./local.guard.ts";
@@ -12,18 +12,18 @@ export class AuthController {
 
   @Post('/login')
   @UseGuards(LocalAuthGuard)
-  async login(@Request() req: ExpressRequest) {
+  async login(@Req() req: Request) {
     return this.authService.loginUser(req.user!);
   }
 
   @Get('/profile')
   @UseGuards(JwtAuthGuard)
-  async profile(@Request() req: ExpressRequest) {
+  async profile(@Req() req: Request) {
     return this.userService.findUser(req.user!.id);
   }
 
   @Post('/signup')
-  async signup(@Request() req: ExpressRequest, @Body() createUserDto: CreateUserDto ) {
+  async signup(@Req() req: Request, @Body() createUserDto: CreateUserDto ) {
     const { username, password, confirmPassword } = req.body as CreateUserDto;
     if(password !== confirmPassword) throw new HttpException("Passwords do not match!", HttpStatus.BAD_REQUEST);
     

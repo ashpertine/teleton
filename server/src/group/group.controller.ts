@@ -1,10 +1,32 @@
-import { Controller, Get, Post } from "@nestjs/common";
+import { Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
 import { GroupService } from "./group.service.ts";
-
+import type { Request } from "express";
+import { JwtAuthGuard } from "../auth/jwt.guard.ts";
 
 @Controller('/group')
 export class GroupController {
   constructor(private groupService: GroupService) {}
 
-  
+  @Post('/new/dm')
+  @UseGuards(JwtAuthGuard)
+  async createNewDm(@Req() req: Request) {
+    const user = req.user!;
+    const { toUser } = req.body as { toUser: number };
+    const newDmGroup = await this.groupService.insertDm(user.id, Number(toUser));
+    return {
+      newDmGroup
+    }
+  }
+
+  @Post('/new/group')
+  @UseGuards(JwtAuthGuard)
+  async createNewGroup(@Req() req: Request) {
+    const user = req.user!;
+    const { toUsers, name } = req.body as { toUsers: number[], name?: string };
+    const newGroup = await this.groupService.insertGroup(user.id, toUsers, name ?? null);
+    return { 
+      newGroup
+    }
+  }
+
 }
