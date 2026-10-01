@@ -21,8 +21,8 @@ export class UserService {
     return this.db.select().from(user);
   }
 
-  findUser(userId: number) {
-    return this.db.select().from(user).where(eq(user.id, userId));
+  async findUser(userId: number) {
+    return (await this.db.select().from(user).where(eq(user.id, userId)).limit(1))[0] ?? null;
   }
 
   async findUserByName(username: string) {

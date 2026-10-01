@@ -65,7 +65,7 @@ export default function AuthForm({ signUp = false, actionData, flash = null }: A
         <button
           className={`${buttonStyle} bg-indigo-600 border-indigo-500  disabled:hover:translate-none`} disabled={!isValid}
         >{signUp ? "Sign Up" : "Login"}</button>
-        <NavLink to={!signUp ? "/signup" : "/login"} className="text-indigo-300 min-w-0">{!signUp ? "Register an account" : "Already have an account? Login"}</NavLink>
+        <NavLink to={!signUp ? "/signup" : "/login"} className="text-indigo-300 min-w-0 hover:underline">{!signUp ? "Register an account" : "Already have an account? Login"}</NavLink>
       </div>
     </Form>
   </div>

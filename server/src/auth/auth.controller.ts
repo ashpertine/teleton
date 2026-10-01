@@ -6,11 +6,11 @@ import { LocalAuthGuard } from "./local.guard.ts";
 import { JwtAuthGuard } from "./jwt.guard.ts";
 import { CreateUserDto } from "../users/user.dto.ts";
 
-@Controller()
+@Controller('/auth')
 export class AuthController {
   constructor(private authService: AuthService, private userService: UserService) {}
 
-  @Post('/auth/login')
+  @Post('/login')
   @UseGuards(LocalAuthGuard)
   async login(@Request() req: ExpressRequest) {
     return this.authService.loginUser(req.user!);
@@ -22,7 +22,7 @@ export class AuthController {
     return this.userService.findUser(req.user!.id);
   }
 
-  @Post('/auth/signup')
+  @Post('/signup')
   async signup(@Request() req: ExpressRequest, @Body() createUserDto: CreateUserDto ) {
     const { username, password, confirmPassword } = req.body as CreateUserDto;
     if(password !== confirmPassword) throw new HttpException("Passwords do not match!", HttpStatus.BAD_REQUEST);

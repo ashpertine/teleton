@@ -1,0 +1,1 @@
+ALTER TABLE "group_user" ALTER COLUMN "role" SET DEFAULT 'invited'::"role";

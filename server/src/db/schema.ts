@@ -24,18 +24,20 @@ export type UserSocial = typeof userSocial.$inferSelect;
 
 export const group = pgTable("group", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
-  name: varchar({ length: 60 }).notNull(),
+  name: varchar({ length: 60 }),
   description: varchar({length: 1000 }),
   is_dm: boolean().notNull().default(true),
+  dm_key: varchar().unique(),
   created_at: timestamp().notNull().defaultNow()
 });
 
 export type Group = typeof group.$inferSelect;
+export type NewGroup = typeof group.$inferInsert;
 
 export const groupUser = pgTable("group_user", {
   userId: integer().references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
   groupId: integer().references(() => group.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
-  role: roleEnum().default("member").notNull(),
+  role: roleEnum().default("invited").notNull(),
   joined_at: timestamp(),
 }, (table) => [
   primaryKey({columns: [table.userId, table.groupId]})
