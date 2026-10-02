@@ -5,8 +5,9 @@ export const LOCAL_TOKEN_KEY="jwt";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const token = localStorage.getItem(LOCAL_TOKEN_KEY);
+  const loginRedirectUrl = `/login?redirect=${(window.location.pathname).slice(1)}`
   if(!token) {
-    return redirect((`/login?redirect=${(window.location.pathname).slice(1)}`));
+    return redirect(loginRedirectUrl);
   }
 
   const response = await fetch('/api/auth/profile', {
@@ -20,7 +21,7 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 
   if(!response.ok) {
     localStorage.removeItem(LOCAL_TOKEN_KEY);
-    return redirect((`/login?redirect=${(window.location.pathname).slice(1)}`))
+    return redirect(loginRedirectUrl);
   };
 }
 
