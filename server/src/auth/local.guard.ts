@@ -8,7 +8,7 @@ export class LocalAuthGuard implements CanActivate {
     const req = context.switchToHttp().getRequest();
     const res = context.switchToHttp().getResponse();
     
-    const user = await new Promise((resolve, reject) => {
+    const user: User = await new Promise((resolve, reject) => {
       passport.authenticate("local", (err: Error, user: User | null) => {
         if(err || !user) {
           return reject(err || new UnauthorizedException());
@@ -18,7 +18,7 @@ export class LocalAuthGuard implements CanActivate {
       })(req, res, reject);
     });
 
-    req.user = user;
+    req.user = { username: user.username, userId: user.id};
     return true;
   }
 }

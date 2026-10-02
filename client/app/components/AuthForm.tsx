@@ -59,7 +59,7 @@ export default function AuthForm({ signUp = false, actionData, flash = null }: A
         </div>
         : <div className="flex flex-col gap-2">
           <label htmlFor="form-password">Password</label>
-          <input type="password" id="form-password" name="password" className="bg-mist-700 rounded-sm p-1 flex-1 focus:outline-1 focus:outline-mist-600" onChange={(event) => setPassword(event.target.value)} required placeholder="min 8. characters" />
+          <input type="password" id="form-password" name="password" className="bg-mist-700 rounded-sm p-1 flex-1 focus:outline-1 focus:outline-mist-600" onChange={(event) => setPassword(event.target.value)} required placeholder="min. 8 characters" />
         </div>}
       <div className="flex items-center mt-6 flex-wrap gap-2">
         <button

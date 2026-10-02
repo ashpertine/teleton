@@ -1,6 +1,5 @@
 import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from "@nestjs/common";
 import passport from "passport";
-import { User } from "../db/schema.ts";
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -8,8 +7,8 @@ export class JwtAuthGuard implements CanActivate {
     const req = context.switchToHttp().getRequest();
     const res = context.switchToHttp().getResponse();
 
-    const user = await new Promise((resolve, reject) => {
-      passport.authenticate('jwt', { session: false}, (err: Error, user: User | null) => {
+    const user: Express.User = await new Promise((resolve, reject) => {
+      passport.authenticate('jwt', { session: false}, (err: Error, user: Express.User | null) => {
         if(err || !user) {
           return reject(err || new UnauthorizedException());
         }

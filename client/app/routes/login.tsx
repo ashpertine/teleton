@@ -3,6 +3,7 @@ import type { Route } from "./+types/login";
 import AuthForm from "~/components/AuthForm";
 import { useSearchParams } from "react-router";
 import { useState, useEffect } from "react";
+import { LOCAL_TOKEN_KEY } from "./protected";
 
 export function meta({ }: Route.MetaArgs) {
   return [
@@ -25,16 +26,19 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
     },
     body: JSON.stringify(jsonPayload)
   });
+  const body = await response.json() as { access_token : number };
 
   if (!response.ok) {
     if (response.status === 401) {
       return { message: "Invalid username/password." }
     }
 
-    return { message: (await response.json()) };
+    return { message:  `Error ${response.status} occured.` };
   }
 
-  return redirect("/");
+  localStorage.setItem(LOCAL_TOKEN_KEY, String(body.access_token));
+  const redirectTo = (new URLSearchParams(window.location.search)).get("redirect") ?? "";
+  return redirect((new URL(redirectTo, window.location.origin)).pathname);
 }
 
 export default function LoginPage({ actionData }: Route.ComponentProps) {

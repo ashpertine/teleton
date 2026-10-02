@@ -9,8 +9,7 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Home() {
-  return <div className="bg-slate-800">
-    Hello world
-    <NavLink to="/signup">Sign Up</NavLink>
+  return <div className="bg-mist-900 h-screen">
+    <NavLink to="/signup" className="text-mist-100">Sign Up</NavLink>
   </div>
 }
