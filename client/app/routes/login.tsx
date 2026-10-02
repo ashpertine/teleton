@@ -4,6 +4,8 @@ import AuthForm from "~/components/AuthForm";
 import { useSearchParams } from "react-router";
 import { useState, useEffect } from "react";
 import { LOCAL_TOKEN_KEY } from "./routeGuards/protected";
+import { serverRoutes } from "~/api/serverRoutes";
+import { jsonFetch } from "~/api/jsonFetch";
 
 export function meta({ }: Route.MetaArgs) {
   return [
@@ -12,20 +14,13 @@ export function meta({ }: Route.MetaArgs) {
 }
 
 export async function clientAction({ request }: Route.ClientActionArgs) {
-  const url = "/api/auth/login"
   const formData = await request.formData();
   const jsonPayload = {
     "username": formData.get("username"),
     "password": formData.get("password")
   }
 
-  const response: Response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(jsonPayload)
-  });
+  const response = await jsonFetch("POST", serverRoutes.auth.login, jsonPayload, null);
   const body = await response.json() as { access_token: number };
 
   if (!response.ok) {

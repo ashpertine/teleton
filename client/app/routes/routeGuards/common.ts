@@ -1,5 +1,7 @@
+import { jsonFetch } from "~/api/jsonFetch";
 import { LOCAL_TOKEN_KEY } from "./protected";
 import { redirect } from "react-router";
+import { serverRoutes } from "~/api/serverRoutes";
 
 export function logout() {
   localStorage.removeItem(LOCAL_TOKEN_KEY);
@@ -20,26 +22,21 @@ export async function routeGuard(inverted: boolean = false) {
   const token = localStorage.getItem(LOCAL_TOKEN_KEY);
   if (!token) {
     if (inverted) {
+      // entering login/signup while not logged in
       return null;
     }
 
+    // entering protected page without token
     return redirect(loginRedirectUrl);
   } else {
     if (inverted) {
+      // entering login/signup while logged in
       return redirect(returnUrl);
     }
   }
 
 
-  const response = await fetch('/api/auth/profile', {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`
-    },
-  });
-
-
+  const response = await jsonFetch("GET", serverRoutes.auth.profile, null, token);
   if (!response.ok) {
     logout();
     return redirect(loginRedirectUrl);

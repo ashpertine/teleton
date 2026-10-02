@@ -1,5 +1,7 @@
 import type { Route } from "./+types/signup";
 import { redirect } from "react-router";
+import { serverRoutes } from "~/api/serverRoutes";
+import { jsonFetch } from "~/api/jsonFetch";
 import AuthForm from "~/components/AuthForm";
 
 export function meta({ }: Route.MetaArgs) {
@@ -9,7 +11,6 @@ export function meta({ }: Route.MetaArgs) {
 }
 
 export async function clientAction({ request }: Route.ClientActionArgs) {
-  const url = "/api/auth/signup"
   const formData = await request.formData();
   const jsonPayload = {
     "username": formData.get("username"),
@@ -17,14 +18,7 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
     "confirmPassword": formData.get("confirmPassword")
   }
 
-  const response: Response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(jsonPayload)
-  });
-
+  const response: Response = await jsonFetch("POST", serverRoutes.auth.signup, jsonPayload, null);
   if (!response.ok) {
     const body: { message: string[] | string } = await response.json();
     return { message: body.message }
