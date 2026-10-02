@@ -63,7 +63,7 @@ export default function AuthForm({ signUp = false, actionData, flash = null }: A
         </div>}
       <div className="flex items-center mt-6 flex-wrap gap-2">
         <button
-          className={`${buttonStyle} bg-indigo-600 border-indigo-500  disabled:hover:translate-none`} disabled={!isValid}
+          className={`${buttonStyle} bg-indigo-600 disabled:hover:translate-none`} disabled={!isValid}
         >{signUp ? "Sign Up" : "Login"}</button>
         <NavLink to={!signUp ? "/signup" : "/login"} className="text-indigo-300 min-w-0 hover:underline">{!signUp ? "Register an account" : "Already have an account? Login"}</NavLink>
       </div>

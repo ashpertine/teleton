@@ -34,7 +34,7 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
 }
 
 export default function SignUpPage({ actionData }: Route.ComponentProps) {
-  return <div className="bg-mist-900 h-screen">
+  return <div className="bg-zigzag h-screen">
     <div className="main-container h-full flex flex-col justify-center mx-0 sm:mx-12 md:mx-32 lg:mx-64">
       <AuthForm signUp={true} actionData={actionData ?? null}></AuthForm>
     </div>

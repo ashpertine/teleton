@@ -17,3 +17,20 @@
     }
   }
 }
+
+@utility bg-zigzag {
+  --zigzag-color: color-mix(in oklab, var(--color-mist-800) 60%, var(--color-mist-900));
+  --zigzag-size: 2.8rem;
+  background-color: var(--color-mist-900);
+  background-image:
+    linear-gradient(135deg, var(--zigzag-color) 25%, transparent 25%),
+    linear-gradient(225deg, var(--zigzag-color) 25%, transparent 25%),
+    linear-gradient(315deg, var(--zigzag-color) 25%, transparent 25%),
+    linear-gradient(45deg, var(--zigzag-color) 25%, transparent 25%);
+  background-position:
+    calc(var(--zigzag-size) / -2) 0,
+    calc(var(--zigzag-size) / -2) 0,
+    0 0,
+    0 0;
+  background-size: var(--zigzag-size) var(--zigzag-size);
+}

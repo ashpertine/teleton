@@ -51,7 +51,7 @@ export default function LoginPage({ actionData }: Route.ComponentProps) {
     }
   }, [flashMessage, searchParams])
 
-  return <div className="h-screen bg-mist-900">
+  return <div className="h-screen bg-zigzag">
     <div className="main-container h-full flex flex-col justify-center mx-0 sm:mx-12 md:mx-32 lg:mx-64">
       <AuthForm signUp={false} actionData={actionData ?? null} flash={flashMessage}></AuthForm>
     </div>
