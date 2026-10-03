@@ -7,6 +7,7 @@ import { serverRoutes } from "~/api/serverRoutes";
 import { useNavigate } from "react-router";
 import { getToken } from "~/routes/routeGuards/common";
 import SidebarToggleButton from "./SidebarToggleButton";
+import { EffectDebounce } from "../helpers/Debounce";
 
 const avatarColors = [
   "bg-sky-600",
@@ -43,38 +44,46 @@ export default function UserSearchSideBar() {
   const [query, setQuery] = useState<string>("");
   const [results, setResults] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
+  const debounce = new EffectDebounce(400);
   const navigate = useNavigate();
 
   useEffect(() => {
     if (!query.length) return;
-    jsonFetch("GET", serverRoutes.user.search, null, getToken()).then(response => {
-      response.json().then(body => {
-        const foundUsers: User[] = body.foundUsers;
-        setResults(foundUsers);
-      })
-    }).catch(error => {
-      if (error instanceof UnauthorizedError) {
-        return navigate('/login?expired=1');
-      }
 
-      throw error;
-    })
+    setLoading(true);
+    debounce.start(() => {
+      jsonFetch("GET", `${serverRoutes.user.search}?q=${query}`, null, getToken()).then(response => {
+        response.json().then(body => {
+          const foundUsers: User[] = body.foundUsers;
+          setResults(foundUsers);
+        })
+      }).catch(error => {
+        if (error instanceof UnauthorizedError) {
+          return navigate('/login?expired=1');
+        }
+
+        throw error;
+      }).finally(() => {
+        setLoading(false);
+      });
+
+    });
+
+    return () => debounce.stop();
   }, [query]);
 
   const returnContent = () => {
-    if (!query) return <span className="text-xl select-none text-mist-400 w-full h-full flex justify-center items-center">Start searching to find users</span>;
-    if (!results.length) return <span className="text-xl select-none text-mist-400 w-full h-full flex justify-center items-center">No results found.</span>;
+    if (loading) return <span className="text-xl select-none text-mist-400 w-full h-full flex justify-center items-center">Loading...</span>;
+    else if (!query) return <span className="text-xl select-none text-mist-400 w-full h-full flex justify-center items-center">Start searching to find users</span>;
+    else if (!results.length) return <span className="text-xl select-none text-mist-400 w-full h-full flex justify-center items-center">No results found.</span>;
     return <ul className="flex flex-col gap-1">
       {results.map(result => <UserSearchResult key={`user-${result.id}`} user={result} />)}
     </ul>
   }
 
   return (
-    <div className="h-full flex flex-col">
-      <div className="flex gap-2 items-center mb-4 ">
-        <SidebarToggleButton />
-        <h1 className="text-4xl select-none text-mist-200">Search</h1>
-      </div>
+    <>
+      <h1 className="text-4xl select-none mb-2 mt-8 text-mist-200">Search</h1>
       <div className="bg-mist-700 rounded-full p-1 flex items-center cursor-text outline-2 outline-mist-600">
         <label htmlFor="all-user-search">
           <Search className="mx-2" />
@@ -84,6 +93,6 @@ export default function UserSearchSideBar() {
       <div className="flex-1 min-h-0 overflow-y-auto mt-4 -mx-2 px-2">
         {returnContent()}
       </div>
-    </div>
+    </>
   );
 }
