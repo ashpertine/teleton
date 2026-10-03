@@ -48,16 +48,22 @@ export default function UserSearchSideBar() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!query.length) return;
+    if (!query.length) {
+      setResults([]);
+      setLoading(false);
+      return;
+    }
 
+    let ignore = false;
     setLoading(true);
     debounce.start(() => {
       jsonFetch("GET", `${serverRoutes.user.search}?q=${query}`, null, getToken()).then(response => {
         response.json().then(body => {
           const foundUsers: User[] = body.foundUsers;
-          setResults(foundUsers);
+          if (!ignore) setResults(foundUsers);
         })
       }).catch(error => {
+        if (ignore) return;
         if (error instanceof UnauthorizedError) {
           return navigate('/login?expired=1');
         }
@@ -69,7 +75,10 @@ export default function UserSearchSideBar() {
 
     });
 
-    return () => debounce.stop();
+    return () => {
+      ignore = true;
+      debounce.stop();
+    }
   }, [query]);
 
   const returnContent = () => {
