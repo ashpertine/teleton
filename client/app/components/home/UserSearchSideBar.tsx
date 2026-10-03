@@ -4,8 +4,9 @@ import { Search } from "lucide-react";
 import { type User } from "../../../types/api";
 import { jsonFetch, UnauthorizedError } from "~/api/jsonFetch";
 import { serverRoutes } from "~/api/serverRoutes";
-import { redirect, useNavigate } from "react-router";
-import { getToken, logout } from "~/routes/routeGuards/common";
+import { useNavigate } from "react-router";
+import { getToken } from "~/routes/routeGuards/common";
+import SidebarToggleButton from "./SidebarToggleButton";
 
 const avatarColors = [
   "bg-sky-600",
@@ -68,16 +69,21 @@ export default function UserSearchSideBar() {
     </ul>
   }
 
-  return <div className="h-full flex flex-col">
-    <h1 className="text-4xl select-none mb-2 text-mist-200">Search</h1>
-    <div className="bg-mist-700 rounded-full p-1 flex items-center cursor-text outline-1 outline-mist-600">
-      <label htmlFor="all-user-search">
-        <Search className="mx-2 " />
-      </label>
-      <input type="text" id="all-user-search" className="bg-mist-700 rounded-full p-1 flex-1 outline-0 mr-2" placeholder="Enter a username..." onChange={(event) => setQuery(event.target.value)}></input>
+  return (
+    <div className="h-full flex flex-col">
+      <div className="flex gap-2 items-center mb-4 ">
+        <SidebarToggleButton />
+        <h1 className="text-4xl select-none text-mist-200">Search</h1>
+      </div>
+      <div className="bg-mist-700 rounded-full p-1 flex items-center cursor-text outline-2 outline-mist-600">
+        <label htmlFor="all-user-search">
+          <Search className="mx-2" />
+        </label>
+        <input type="text" id="all-user-search" className="bg-mist-700 rounded-full p-1 flex-1 outline-0 mr-2 min-w-0" placeholder="Enter a username..." onChange={(event) => setQuery(event.target.value)}></input>
+      </div>
+      <div className="flex-1 min-h-0 overflow-y-auto mt-4 -mx-2 px-2">
+        {returnContent()}
+      </div>
     </div>
-    <div className="flex-1 min-h-0 overflow-y-auto mt-4 -mx-2 px-2">
-      {returnContent()}
-    </div>
-  </div>
+  );
 }
