@@ -5,7 +5,7 @@ import type { Request } from "express";
 
 @Controller('/user')
 export class UserController {
-  constructor(private userSerivce: UserService) {}
+  constructor(private userSerivce: UserService) { }
 
   @Get('/search')
   @UseGuards(JwtAuthGuard)

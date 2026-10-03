@@ -2,24 +2,26 @@ import { jsonFetch } from "~/api/jsonFetch";
 import { LOCAL_TOKEN_KEY } from "./protected";
 import { redirect } from "react-router";
 import { serverRoutes } from "~/api/serverRoutes";
+import type { User } from "../../../types/api";
 
 export function logout() {
   localStorage.removeItem(LOCAL_TOKEN_KEY);
 }
 
-type User = {
-  id: number,
-  username: string,
-  about: null | string,
-  createdAt: string
-};
+export function login(accessToken: string) {
+  localStorage.setItem(LOCAL_TOKEN_KEY, accessToken);
+}
+
+export function getToken() {
+  return localStorage.getItem(LOCAL_TOKEN_KEY);
+}
 
 // when inverted is true, only allow protected routes to be accessed.
 export async function routeGuard(inverted: boolean = false) {
   const loginRedirectUrl = `/login?redirect=${(window.location.pathname).slice(1)}`
   const returnUrl = "/";
+  const token = getToken();
 
-  const token = localStorage.getItem(LOCAL_TOKEN_KEY);
   if (!token) {
     if (inverted) {
       // entering login/signup while not logged in

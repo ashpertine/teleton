@@ -3,5 +3,8 @@ export const serverRoutes = {
     login: "/api/auth/login",
     signup: "/api/auth/signup",
     profile: "/api/auth/profile",
+  },
+  user: {
+    search: "/api/user/search"
   }
 }
