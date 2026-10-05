@@ -6,9 +6,8 @@ import { jsonFetch, UnauthorizedError } from "~/api/jsonFetch";
 import { serverRoutes } from "~/api/serverRoutes";
 import { useNavigate } from "react-router";
 import { getToken } from "~/routes/routeGuards/common";
-import SidebarToggleButton from "./SidebarToggleButton";
 import { EffectDebounce } from "../helpers/Debounce";
-import { SidebarContext } from "../context/SidebarContext";
+import { SidebarContext } from "../../context/SidebarContext";
 import { RootContentSidebar } from "./RootContentSidebar";
 
 const avatarColors = [
@@ -95,13 +94,13 @@ export default function UserSearchSideBar() {
 
   return (
     <>
-      <h1 className="text-4xl select-none mb-2 mt-8 text-mist-200 flex items-center justify-between">
-        <span>Search</span>
+      <h1 className="text-4xl select-none mb-2 mt-8 text-mist-200 flex items-center gap-2">
         <button type="button" className="hover:bg-mist-600 rounded-md p-1 pr-1.5 cursor-pointer" onClick={() => setSidebarDisplay(<RootContentSidebar />)}>
           <ArrowLeft />
         </button>
+        <span>Search</span>
       </h1>
-      <div className="bg-mist-700 rounded-full p-1 flex items-center cursor-text outline-2 outline-mist-600">
+      <div className="bg-mist-700 rounded-xl p-1 flex items-center cursor-text">
         <label htmlFor="all-user-search">
           <Search className="mx-2" />
         </label>
