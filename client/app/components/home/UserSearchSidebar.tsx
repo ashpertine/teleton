@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { useContext, useEffect, useState } from "react";
+import { Search, ArrowLeft } from "lucide-react";
 
 import { type User } from "../../../types/api";
 import { jsonFetch, UnauthorizedError } from "~/api/jsonFetch";
@@ -8,6 +8,8 @@ import { useNavigate } from "react-router";
 import { getToken } from "~/routes/routeGuards/common";
 import SidebarToggleButton from "./SidebarToggleButton";
 import { EffectDebounce } from "../helpers/Debounce";
+import { SidebarContext } from "../context/SidebarContext";
+import { RootContentSidebar } from "./RootContentSidebar";
 
 const avatarColors = [
   "bg-sky-600",
@@ -44,6 +46,7 @@ export default function UserSearchSideBar() {
   const [query, setQuery] = useState<string>("");
   const [results, setResults] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
+  const { setSidebarDisplay } = useContext(SidebarContext);
   const debounce = new EffectDebounce(400);
   const navigate = useNavigate();
 
@@ -57,7 +60,7 @@ export default function UserSearchSideBar() {
     let ignore = false;
     setLoading(true);
     debounce.start(() => {
-      jsonFetch("GET", `${serverRoutes.user.search}?q=${query}`, null, getToken()).then(response => {
+      jsonFetch("GET", `${serverRoutes.user.search}?q=${encodeURIComponent(query)}`, null, getToken()).then(response => {
         response.json().then(body => {
           const foundUsers: User[] = body.foundUsers;
           if (!ignore) setResults(foundUsers);
@@ -92,7 +95,12 @@ export default function UserSearchSideBar() {
 
   return (
     <>
-      <h1 className="text-4xl select-none mb-2 mt-8 text-mist-200">Search</h1>
+      <h1 className="text-4xl select-none mb-2 mt-8 text-mist-200 flex items-center justify-between">
+        <span>Search</span>
+        <button type="button" className="hover:bg-mist-600 rounded-md p-1 pr-1.5 cursor-pointer" onClick={() => setSidebarDisplay(<RootContentSidebar />)}>
+          <ArrowLeft />
+        </button>
+      </h1>
       <div className="bg-mist-700 rounded-full p-1 flex items-center cursor-text outline-2 outline-mist-600">
         <label htmlFor="all-user-search">
           <Search className="mx-2" />
