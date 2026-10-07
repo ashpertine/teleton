@@ -1,4 +1,4 @@
-import { jsonFetch } from "~/api/jsonFetch";
+import { jsonFetch, UnauthorizedError } from "~/api/jsonFetch";
 import { LOCAL_TOKEN_KEY } from "./protected";
 import { redirect } from "react-router";
 import { serverRoutes } from "~/api/serverRoutes";
@@ -37,13 +37,16 @@ export async function routeGuard(inverted: boolean = false) {
     }
   }
 
+  try {
+    const response = await jsonFetch("GET", serverRoutes.auth.profile, null, token);
+    const body: User = await response.json();
+    return body;
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      logout();
+      return redirect(`${loginRedirectUrl}&expired=1`);
+    }
 
-  const response = await jsonFetch("GET", serverRoutes.auth.profile, null, token);
-  if (!response.ok) {
-    logout();
-    return redirect(loginRedirectUrl);
-  };
-
-  const body: User = await response.json();
-  return body;
+    throw error;
+  }
 }
