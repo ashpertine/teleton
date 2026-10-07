@@ -6,5 +6,11 @@ export const serverRoutes = {
   },
   user: {
     search: "/api/user/search"
+  },
+  group: {
+    new: {
+      dmChat: "/api/group/new/dmChat",
+      grpChat: "/api/group/new/grpChat"
+    }
   }
 }

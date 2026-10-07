@@ -9,9 +9,9 @@ import { DatabaseError } from "pg";
 
 @Injectable()
 export class GroupService {
-  constructor(@InjectDrizzle() private readonly db: NodePgDatabase, private userService: UserService) {}
+  constructor(@InjectDrizzle() private readonly db: NodePgDatabase, private userService: UserService) { }
 
-  async findGroupUserRecord(userId:number, groupId: number) {
+  async findGroupUserRecord(userId: number, groupId: number) {
     return (await this.db.select().from(groupUser).leftJoin(group, eq(groupUser.groupId, group.id)).where(and(
       eq(groupUser.userId, userId),
       eq(groupUser.groupId, groupId)
@@ -27,27 +27,27 @@ export class GroupService {
   }
 
   async insertDm(fromUserId: number, toUserId: number) {
-    if(fromUserId === toUserId) throw new HttpException("Cannot DM yourself!", HttpStatus.BAD_REQUEST);
+    if (fromUserId === toUserId) throw new HttpException("Cannot DM yourself!", HttpStatus.BAD_REQUEST);
     const dmKey = `${Math.min(fromUserId, toUserId)}:${Math.max(fromUserId, toUserId)}`;
 
     try {
       return await this.db.transaction(async (tx) => {
-        const created = (await tx.insert(group).values({name: null, is_dm: true, dm_key: dmKey }).onConflictDoNothing({target: group.dm_key}).returning())[0];
-        if(!created) {
+        const created = (await tx.insert(group).values({ name: null, is_dm: true, dm_key: dmKey }).onConflictDoNothing({ target: group.dm_key }).returning())[0];
+        if (!created) {
           const existing = (await tx.select().from(group).where(eq(group.dm_key, dmKey)).limit(1))[0];
-          if(!existing) throw new HttpException("Group not found.", HttpStatus.NOT_FOUND);
+          if (!existing) throw new HttpException("Group not found.", HttpStatus.NOT_FOUND);
           return existing;
         }
-  
+
         await tx.insert(groupUser).values([
-          {groupId: created.id, userId: fromUserId, role: "admin"},
-          {groupId: created.id, userId: toUserId, role: "invited"}
+          { groupId: created.id, userId: fromUserId, role: "admin" },
+          { groupId: created.id, userId: toUserId, role: "invited" }
         ]);
-  
+
         return created;
       });
-    } catch(error) {
-      if(error instanceof DatabaseError && error.code === "23503") {
+    } catch (error) {
+      if (error instanceof DatabaseError && error.code === "23503") {
         throw new HttpException("One or more users not found.", HttpStatus.BAD_REQUEST);
       }
 
@@ -56,34 +56,35 @@ export class GroupService {
   }
 
   async insertGroup(fromUserId: number, toUserIds: number[], name: string | null) {
-    if(toUserIds.includes(fromUserId)) throw new HttpException("Cannot add yourself to a group twice.", HttpStatus.BAD_REQUEST);
+    if (toUserIds.includes(fromUserId)) throw new HttpException("Cannot add yourself to a group twice.", HttpStatus.BAD_REQUEST);
     const user = await this.userService.findUser(fromUserId);
-    if(!user) { 
+    if (!user) {
       throw new HttpException("Group creator not found.", HttpStatus.NOT_FOUND);
     }
 
-    if(!name) {
+    if (!name) {
       name = `${user.username}'s Group`;
     }
 
     try {
       return await this.db.transaction(async (tx) => {
         const created = (await tx.insert(group).values(
-          {name: name, 
-           description: `Created by ${user.username} on ${(new Date()).toDateString()}`,
-           is_dm: false
+          {
+            name: name,
+            description: `Created by ${user.username} on ${(new Date()).toDateString()}`,
+            is_dm: false
           }).returning())[0];
-  
-        if(!created) throw new InternalServerErrorException("Error while creating group.");
-        const values = [...toUserIds.map(_ => { return { groupId: created.id, userId: _, role: "invited"} as GroupUser}), 
-                          {groupId: created.id, userId: fromUserId, role: "admin"} as GroupUser]
-  
+
+        if (!created) throw new InternalServerErrorException("Error while creating group.");
+        const values = [...toUserIds.map(_ => { return { groupId: created.id, userId: _, role: "invited" } as GroupUser }),
+        { groupId: created.id, userId: fromUserId, role: "admin" } as GroupUser]
+
         await tx.insert(groupUser).values(values);
-  
+
         return created;
       })
-    } catch(error) {
-      if(error instanceof DatabaseError && error.code === "23503") {
+    } catch (error) {
+      if (error instanceof DatabaseError && error.code === "23503") {
         throw new HttpException("One or more users not found.", HttpStatus.BAD_REQUEST);
       }
 
@@ -91,31 +92,31 @@ export class GroupService {
     }
   }
 
-  async modifyGroup(userId: number, groupId: number, data: { name?: string, description?: string}) {
+  async modifyGroup(userId: number, groupId: number, data: { name?: string, description?: string }) {
     const actGroupUser = (await this.db.select().from(groupUser).where(eq(groupUser.userId, userId)).limit(1))[0];
-    if(!actGroupUser) throw new HttpException("User not found.", HttpStatus.NOT_FOUND);
+    if (!actGroupUser) throw new HttpException("User not found.", HttpStatus.NOT_FOUND);
 
     const isAdmin = actGroupUser.role === "admin";
-    if(!isAdmin) throw new HttpException("Cannot modify group information: No admin privileges.", HttpStatus.FORBIDDEN);
+    if (!isAdmin) throw new HttpException("Cannot modify group information: No admin privileges.", HttpStatus.FORBIDDEN);
     const updated = (await this.db.update(group).set({
-      ...{ name: data.name ?? null}, 
-      ...{description: data.description ?? null}
+      ...{ name: data.name ?? null },
+      ...{ description: data.description ?? null }
     }).where(eq(group.id, groupId)).returning())[0];
 
-    if(!updated) throw new HttpException("Group not found.", HttpStatus.NOT_FOUND);
+    if (!updated) throw new HttpException("Group not found.", HttpStatus.NOT_FOUND);
 
     return updated;
   }
 
   async joinGroup(userId: number, groupId: number) {
     const [groupUserRecord] = await this.findGroupUserRecord(userId, groupId);
-    if(!groupUserRecord || groupUserRecord.group_user.role !== "invited" ) throw new HttpException("You cannot accept the invitation.", HttpStatus.BAD_REQUEST);
+    if (!groupUserRecord || groupUserRecord.group_user.role !== "invited") throw new HttpException("You cannot accept the invitation.", HttpStatus.BAD_REQUEST);
 
-    const joinedMember = (await this.db.update(groupUser).set({role: groupUserRecord.group!.is_dm ? "admin" : "member", joined_at: new Date()})
-              .where(and(eq(groupUser.userId, userId), eq(groupUser.groupId, groupId)))
-              .returning())[0];
+    const joinedMember = (await this.db.update(groupUser).set({ role: groupUserRecord.group!.is_dm ? "admin" : "member", joined_at: new Date() })
+      .where(and(eq(groupUser.userId, userId), eq(groupUser.groupId, groupId)))
+      .returning())[0];
 
-    if(!joinedMember) throw new HttpException("User not found.", HttpStatus.BAD_REQUEST);
+    if (!joinedMember) throw new HttpException("User not found.", HttpStatus.BAD_REQUEST);
 
     return joinedMember;
   }

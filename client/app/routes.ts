@@ -4,7 +4,8 @@ export default [
   layout("routes/routeGuards/protected.tsx", [
     layout("routes/home.tsx", [
       index("routes/index.tsx"),
-      route("/message/:groupId", "routes/messagePage.tsx")
+      route("/dm/new", "routes/newMessagePage.tsx"),
+      route("/dm/:groupId", "routes/messagePage.tsx")
     ]),
   ]),
   layout("routes/routeGuards/invertProtected.tsx", [

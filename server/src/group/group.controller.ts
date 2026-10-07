@@ -5,9 +5,9 @@ import { JwtAuthGuard } from "../auth/jwt.guard.ts";
 
 @Controller('/group')
 export class GroupController {
-  constructor(private groupService: GroupService) {}
+  constructor(private groupService: GroupService) { }
 
-  @Post('/new/dm')
+  @Post('/new/dmChat')
   @UseGuards(JwtAuthGuard)
   async createNewDm(@Req() req: Request) {
     const user = req.user!;
@@ -18,13 +18,13 @@ export class GroupController {
     }
   }
 
-  @Post('/new/group')
+  @Post('/new/grpChat')
   @UseGuards(JwtAuthGuard)
   async createNewGroup(@Req() req: Request) {
     const user = req.user!;
     const { toUsers, name } = req.body as { toUsers: number[], name?: string };
     const newGroup = await this.groupService.insertGroup(user.userId, toUsers, name ?? null);
-    return { 
+    return {
       newGroup
     }
   }

@@ -3,7 +3,6 @@ import Sidebar from "~/components/sidebar/Sidebar";
 import { useState } from "react";
 import { RootContentSidebar } from "~/components/sidebar/RootContentSidebar";
 import { SidebarContext } from "~/context/SidebarContext";
-import { MessageView } from "~/components/main/MessageView";
 import { Outlet } from "react-router";
 
 export function meta({ }: Route.MetaArgs) {

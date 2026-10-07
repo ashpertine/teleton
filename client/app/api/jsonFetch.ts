@@ -22,8 +22,6 @@ export async function jsonFetch(method: string, url: string, body: Record<string
       logout();
       throw new UnauthorizedError("You are not logged in.");
     }
-
-    throw new Error("An unknown error occured.");
   }
 
   return response;
