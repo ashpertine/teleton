@@ -1,15 +1,29 @@
 import { HttpException, HttpStatus, Injectable, InternalServerErrorException } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { group, Group, groupUser, user, NewGroup, GroupUser } from "../db/schema.ts";
+import { group, Group, groupUser, user, NewGroup, GroupUser, Message } from "../db/schema.ts";
 import { eq, and, getColumns } from "drizzle-orm";
 import { UserService } from "../users/user.service.ts";
 import { DatabaseError } from "pg";
+import { type MessageResult, MessageService } from "../message/message.service.ts";
+import { GroupAccessService } from "./group-access.service.ts";
+
+
+export type GetGroupData = {
+  group: Group,
+  users: GroupUser[],
+  messages: MessageResult[],
+}
 
 
 @Injectable()
 export class GroupService {
-  constructor(@InjectDrizzle() private readonly db: NodePgDatabase, private userService: UserService) { }
+  constructor(@InjectDrizzle() 
+    private readonly db: NodePgDatabase, 
+    private userService: UserService, 
+    private messageService: MessageService, 
+    private groupAccessService: GroupAccessService
+  ) { }
 
   async findGroupUserRecord(userId: number, groupId: number) {
     return (await this.db.select().from(groupUser).leftJoin(group, eq(groupUser.groupId, group.id)).where(and(
@@ -18,20 +32,32 @@ export class GroupService {
     )))
   }
 
-  async findGroup(groupId: number) {
-    return (await this.db.select().from(group).where(eq(group.id, groupId)).limit(1))[0] ?? null;
+  async findGroupWithAuthorize(userId: number, groupId: number) {
+    const { group } = await this.groupAccessService.handleGroupAccess(userId, groupId);
+    return group;
+  }
+
+  async findAllGroupData(userId: number, groupId: number) {
+    const group = await this.findGroupWithAuthorize(userId, groupId);
+    const grpUsers = await this.db.select().from(groupUser).where(eq(groupUser.groupId, groupId));
+    const messages = await this.messageService.findMessagesByGroup(groupId);
+    return {
+      group: group,
+      users: grpUsers,
+      messages: messages
+    } as GetGroupData
   }
 
   async findGroupsByUser(userId: number): Promise<Group[]> {
     return await this.db.select(getColumns(group)).from(group).innerJoin(groupUser, eq(group.id, groupUser.groupId)).where(eq(groupUser.userId, userId));
   }
 
-  async insertDm(fromUserId: number, toUserId: number) {
+  async insertDm(fromUserId: number, toUserId: number, inviteMsg: string | null) {
     if (fromUserId === toUserId) throw new HttpException("Cannot DM yourself!", HttpStatus.BAD_REQUEST);
     const dmKey = `${Math.min(fromUserId, toUserId)}:${Math.max(fromUserId, toUserId)}`;
 
     try {
-      return await this.db.transaction(async (tx) => {
+      const created = await this.db.transaction(async (tx) => {
         const created = (await tx.insert(group).values({ name: null, is_dm: true, dm_key: dmKey }).onConflictDoNothing({ target: group.dm_key }).returning())[0];
         if (!created) {
           const existing = (await tx.select().from(group).where(eq(group.dm_key, dmKey)).limit(1))[0];
@@ -46,6 +72,12 @@ export class GroupService {
 
         return created;
       });
+
+      if(inviteMsg) {
+        await this.messageService.insertNewMessage(fromUserId, created.id, inviteMsg);
+      }
+
+      return created;
     } catch (error) {
       if (error instanceof DatabaseError && error.code === "23503") {
         throw new HttpException("One or more users not found.", HttpStatus.BAD_REQUEST);

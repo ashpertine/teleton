@@ -1,18 +1,30 @@
-import { Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
-import { GroupService } from "./group.service.ts";
+import { Controller, Get, Post, Req, UseGuards, Body, Param, HttpException, HttpStatus } from "@nestjs/common";
+import { GroupService, type GetGroupData } from "./group.service.ts";
 import type { Request } from "express";
 import { JwtAuthGuard } from "../auth/jwt.guard.ts";
+import { NewDmDto } from "./group.dto.ts";
+
+
 
 @Controller('/group')
 export class GroupController {
   constructor(private groupService: GroupService) { }
 
+  @Get("/:groupId")
+  @UseGuards(JwtAuthGuard)
+  async getGroupData(@Req() req: Request, @Param() params: any) {
+    const user = req.user!;
+    const groupId: number = Number(params.groupId);
+    if(isNaN(groupId)) throw new HttpException("Invalid groupId provided.", HttpStatus.BAD_REQUEST);
+    const groupData: GetGroupData = await this.groupService.findAllGroupData(user.userId, groupId);
+    return groupData;
+  }
+
   @Post('/new/dmChat')
   @UseGuards(JwtAuthGuard)
-  async createNewDm(@Req() req: Request) {
+  async createNewDm(@Req() req: Request, @Body() newDmDto: NewDmDto) {
     const user = req.user!;
-    const { toUser } = req.body as { toUser: number };
-    const newDmGroup = await this.groupService.insertDm(user.userId, Number(toUser));
+    const newDmGroup = await this.groupService.insertDm(user.userId, newDmDto.toUser, newDmDto.inviteMsg);
     return {
       newDmGroup
     }

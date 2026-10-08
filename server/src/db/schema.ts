@@ -1,7 +1,8 @@
 import { primaryKey } from "drizzle-orm/cockroach-core";
 import { boolean, integer, pgTable, pgEnum, timestamp, varchar, foreignKey } from "drizzle-orm/pg-core";
 
-export const roleEnum = pgEnum('role', ['admin', 'member', 'invited']);
+export const roleEnum = pgEnum('role', ['admin', 'member', 'invited', 'left']);
+export type Role = (typeof roleEnum.enumValues)[number];
 
 export const user = pgTable("user", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
@@ -63,7 +64,9 @@ export const message = pgTable("message", {
   createdAt: timestamp().defaultNow().notNull(),
   editedAt: timestamp().defaultNow().notNull(),
   editRevisions: integer().notNull().default(0)
-})
+}, (table) => [
+  foreignKey({columns: [table.userId, table.groupId], foreignColumns: [groupUser.userId, groupUser.groupId], name: "message_group_fk"})
+]);
 
 export type Message = typeof message.$inferSelect;
 
@@ -72,6 +75,8 @@ export const readMessage = pgTable("read_message", {
   messageId: integer().references(() => message.id, {onDelete: 'cascade', onUpdate: 'cascade'}),
   hasRead: boolean().notNull().default(false),
   readAt: timestamp()
-})
+}, (table) => [
+  primaryKey({columns: [table.readByUserId, table.messageId]})
+]);
 
 export type ReadMessage = typeof readMessage.$inferSelect;
