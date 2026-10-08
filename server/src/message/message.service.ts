@@ -12,16 +12,16 @@ export type MessageResult = {
 
 @Injectable()
 export class MessageService {
-  constructor(@InjectDrizzle() private readonly db: NodePgDatabase) {}
+  constructor(@InjectDrizzle() private readonly db: NodePgDatabase) { }
 
   async insertNewMessage(userId: number, groupId: number, content: string) {
-    if(content === "") throw new HttpException("Content should not be empty", HttpStatus.BAD_REQUEST);
+    if (content === "") throw new HttpException("Content should not be empty", HttpStatus.BAD_REQUEST);
     try {
-      const newMessage = (await this.db.insert(message).values({userId: userId, groupId: groupId, content: content}).returning())[0] ?? null;
-      if(!newMessage) throw new InternalServerErrorException("Message could not be sent due to server error.");
+      const newMessage = (await this.db.insert(message).values({ userId: userId, groupId: groupId, content: content }).returning())[0] ?? null;
+      if (!newMessage) throw new InternalServerErrorException("Message could not be sent due to server error.");
       return newMessage;
-    }catch(error) {
-      if(error instanceof DrizzleQueryError && error.cause instanceof DatabaseError && error.cause.code === "23503") {
+    } catch (error) {
+      if (error instanceof DrizzleQueryError && error.cause instanceof DatabaseError && error.cause.code === "23503") {
         throw new HttpException("You cannot send messages as this user or in this group.", HttpStatus.BAD_REQUEST);
       }
       throw error;
@@ -31,14 +31,14 @@ export class MessageService {
   async findMessagesByGroup(groupId: number) {
     const messageResults = (await this.db.select().from(message).leftJoin(readMessage, eq(message.id, readMessage.messageId)).where(eq(message.groupId, groupId)));
     const messageResultsMap = new Map<number, MessageResult>();
-    for(const row of messageResults) {
+    for (const row of messageResults) {
       let entry = messageResultsMap.get(row.message.id);
-      if(!entry) {
-        entry = { message: row.message, reads: []};
+      if (!entry) {
+        entry = { message: row.message, reads: [] };
         messageResultsMap.set(row.message.id, entry);
       }
 
-      if(row.read_message) {
+      if (row.read_message) {
         entry.reads.push(row.read_message as ReadMessage)
         messageResultsMap.set(row.message.id, entry);
       }

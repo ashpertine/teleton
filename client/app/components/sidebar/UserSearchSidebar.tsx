@@ -4,7 +4,7 @@ import { Search, ArrowLeft } from "lucide-react";
 import { type User } from "../../../types/api";
 import { jsonFetch, UnauthorizedError } from "~/api/jsonFetch";
 import { serverRoutes } from "~/api/serverRoutes";
-import { useNavigate } from "react-router";
+import { NavLink, useNavigate } from "react-router";
 import { getToken } from "~/routes/routeGuards/common";
 import { EffectDebounce } from "../helpers/Debounce";
 import { SidebarContext } from "../../context/SidebarContext";
@@ -24,7 +24,7 @@ function UserSearchResult({ user }: { user: User }) {
   const joined = new Date(user.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" });
 
   return <li>
-    <button type="button" className="w-full flex items-center gap-3 p-2 rounded-xl text-left cursor-pointer transition-colors hover:bg-mist-700 focus-visible:bg-mist-700 focus-visible:outline-1 focus-visible:outline-mist-500">
+    <NavLink to={`/dm/new?user=${user.id}`} className="w-full flex items-center gap-3 p-2 rounded-xl text-left cursor-pointer transition-colors hover:bg-mist-700 focus-visible:bg-mist-700 focus-visible:outline-1 focus-visible:outline-mist-500">
       <div className={`${avatarColor} size-11 shrink-0 rounded-full flex items-center justify-center text-lg font-semibold text-white select-none`}>
         {user.username.charAt(0).toUpperCase()}
       </div>
@@ -37,7 +37,7 @@ function UserSearchResult({ user }: { user: User }) {
           {user.about || <span className="italic text-mist-500">No bio yet</span>}
         </p>
       </div>
-    </button>
+    </NavLink>
   </li>
 }
 

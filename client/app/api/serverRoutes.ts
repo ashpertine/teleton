@@ -5,6 +5,7 @@ export const serverRoutes = {
     profile: "/api/auth/profile",
   },
   user: {
+    base: "/api/user",
     search: "/api/user/search"
   },
   group: {
