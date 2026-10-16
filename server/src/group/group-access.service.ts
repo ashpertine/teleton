@@ -22,4 +22,9 @@ export class GroupAccessService {
     
     return { grpUser, group};
   }
+
+  async findDmGroupId(userAId: number, userBId: number) {
+    const grp = (await this.db.select({id: group.id}).from(group).where(eq(group.dm_key, `${Math.min(userAId, userBId)}:${Math.max(userAId, userBId)}`)).limit(1))[0] ?? null;
+    return grp ? grp.id : grp;
+  }
 }

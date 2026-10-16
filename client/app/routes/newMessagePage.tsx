@@ -6,7 +6,7 @@ import { MessageInputBox } from "~/components/main/MessageInputBox";
 import { getToken } from "./routeGuards/common";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
 import type { User } from "../../types/api";
-import { useNavigate } from "react-router";
+import { replace, useNavigate } from "react-router";
 
 export async function clientLoader({ request, params }: Route.ClientLoaderArgs) {
   const url = new URL(request.url);
@@ -25,6 +25,9 @@ export async function clientLoader({ request, params }: Route.ClientLoaderArgs) 
     const res = await jsonFetch("GET", `${serverRoutes.user.base}/${userNum}`, null, getToken());
     const body = await res.json();
     const user: User = body.user;
+    const dm: number | null = body.dm;
+    if(dm) return replace(`/dm/${dm}`)
+    
     return {
       message: null,
       user: user

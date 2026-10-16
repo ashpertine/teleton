@@ -2,10 +2,11 @@ import { Controller, Get, Req, Query, UseGuards, Param, HttpException, HttpStatu
 import { JwtAuthGuard } from "../auth/jwt.guard.ts";
 import { UserService } from "./user.service.ts";
 import type { Request } from "express";
+import { GroupAccessService } from "../group/group-access.service.ts";
 
 @Controller('/user')
 export class UserController {
-  constructor(private userSerivce: UserService) { }
+  constructor(private userSerivce: UserService, private groupAccessService: GroupAccessService) { }
 
   @Get('/search')
   @UseGuards(JwtAuthGuard)
@@ -20,12 +21,15 @@ export class UserController {
 
   @Get('/:userId')
   @UseGuards(JwtAuthGuard)
-  async getUser(@Req() @Param() params: any) {
+  async getUser(@Req() req: Request, @Param() params: any) {
+    const ownUserId = req.user!.userId;
     const userId: number = params.userId;
     const user = await this.userSerivce.findUser(userId);
+    const existingDmId = await this.groupAccessService.findDmGroupId(ownUserId, userId);
     if (!user) throw new HttpException("User not found!", HttpStatus.NOT_FOUND);
     return {
-      user
+      user,
+      dm: existingDmId
     }
   }
 }

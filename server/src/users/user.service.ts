@@ -3,6 +3,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { user, type User, type NewUser } from '../db/schema.ts';
 import { eq, ne, and, ilike, Update } from 'drizzle-orm';
+import { GroupAccessService } from '../group/group-access.service.ts';
 
 type UpdateUser = {
   password?: string,
