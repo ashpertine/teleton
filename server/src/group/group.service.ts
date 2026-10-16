@@ -1,7 +1,7 @@
 import { HttpException, HttpStatus, Injectable, InternalServerErrorException } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { group, Group, groupUser, GroupUser } from "../db/schema.ts";
+import { group, Group, groupUser, user, NewGroup, GroupUser, Message } from "../db/schema.ts";
 import { eq, and, getColumns } from "drizzle-orm";
 import { UserService } from "../users/user.service.ts";
 import { DatabaseError } from "pg";
@@ -10,7 +10,7 @@ import { GroupAccessService } from "./group-access.service.ts";
 
 
 export type GetGroupData = {
-  group: Group,
+  meta: Group,
   users: GroupUser[],
   messages: MessageResult[],
 }
@@ -42,7 +42,7 @@ export class GroupService {
     const grpUsers = await this.db.select().from(groupUser).where(eq(groupUser.groupId, groupId));
     const messages = await this.messageService.findMessagesByGroup(groupId);
     return {
-      group: group,
+      meta: group,
       users: grpUsers,
       messages: messages
     } as GetGroupData

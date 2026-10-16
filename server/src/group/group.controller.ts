@@ -4,8 +4,6 @@ import type { Request } from "express";
 import { JwtAuthGuard } from "../auth/jwt.guard.ts";
 import { NewDmDto } from "./group.dto.ts";
 
-
-
 @Controller('/group')
 export class GroupController {
   constructor(private groupService: GroupService) { }
@@ -17,7 +15,9 @@ export class GroupController {
     const groupId: number = Number(params.groupId);
     if (isNaN(groupId)) throw new HttpException("Invalid groupId provided.", HttpStatus.BAD_REQUEST);
     const groupData: GetGroupData = await this.groupService.findAllGroupData(user.userId, groupId);
-    return groupData;
+    return {
+      group: groupData
+    };
   }
 
   @Post('/new/dmChat')

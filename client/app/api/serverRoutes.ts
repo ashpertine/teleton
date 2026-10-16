@@ -9,6 +9,7 @@ export const serverRoutes = {
     search: "/api/user/search"
   },
   group: {
+    base: "/api/group",
     new: {
       dmChat: "/api/group/new/dmChat",
       grpChat: "/api/group/new/grpChat"

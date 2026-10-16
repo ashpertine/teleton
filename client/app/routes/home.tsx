@@ -3,7 +3,8 @@ import Sidebar from "~/components/sidebar/Sidebar";
 import { useState } from "react";
 import { RootContentSidebar } from "~/components/sidebar/RootContentSidebar";
 import { SidebarContext } from "~/context/SidebarContext";
-import { Outlet } from "react-router";
+import { Outlet, useOutletContext } from "react-router";
+import { type UserContext } from "./routeGuards/common";
 
 export function meta({ }: Route.MetaArgs) {
   return [
@@ -14,14 +15,15 @@ export function meta({ }: Route.MetaArgs) {
 
 export default function Home() {
   const [sidebarDisplay, setSidebarDisplay] = useState<React.ReactNode>(<RootContentSidebar />);
-  const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const userContext = useOutletContext<UserContext>();
 
   return <div className="bg-mist-900 h-screen text-mist-100 flex">
     <SidebarContext.Provider value={{ sidebarExpanded, setSidebarExpanded, sidebarDisplay, setSidebarDisplay }}>
       <Sidebar children={sidebarDisplay} />
-    </SidebarContext.Provider>
-    <div className="w-full m-2">
-      <Outlet />
+    <div className="w-full m-2 flex justify-center">
+      <Outlet context={userContext} />
     </div>
+    </SidebarContext.Provider>
   </div>
 }

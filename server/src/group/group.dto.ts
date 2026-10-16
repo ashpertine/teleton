@@ -5,7 +5,9 @@ export class NewDmDto {
   @IsNumber()
   toUser: number
 
-  @ValidateIf((o) => o.inviteMsg !== null)
+  @ValidateIf((o) => { 
+    return o.inviteMsg ?? null !== null 
+  })
   @IsNotEmpty()
   @IsString()
   inviteMsg: string | null
