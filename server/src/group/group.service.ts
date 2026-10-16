@@ -1,7 +1,7 @@
 import { HttpException, HttpStatus, Injectable, InternalServerErrorException } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { group, Group, groupUser, user, NewGroup, GroupUser, Message } from "../db/schema.ts";
+import { group, Group, groupUser, GroupUser } from "../db/schema.ts";
 import { eq, and, getColumns } from "drizzle-orm";
 import { UserService } from "../users/user.service.ts";
 import { DatabaseError } from "pg";
