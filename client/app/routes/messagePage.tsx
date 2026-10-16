@@ -44,7 +44,7 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   try {
     const response = await jsonFetch("GET", `${serverRoutes.group.base}/${groupId}`, null, getToken());
     const body = await response.json();
-    if(!response.ok) {
+    if (!response.ok) {
       return {
         message: body.message as string | undefined ?? "An unknown error occured.",
         group: null
@@ -54,7 +54,7 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
       message: null,
       group: body.group as GetGroupData
     }
-  } catch(error) {
+  } catch (error) {
     return {
       message: (error as Error).message,
       group: null,
@@ -72,29 +72,29 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { user } = useOutletContext<UserContext>();
 
   useEffect(() => {
-    if(message) {
+    if (message) {
       setError(message);
       setLoading(false);
       return;
     }
 
-    if(group) {
+    if (group) {
       setGroupData(group);
       setLoading(false);
     }
   }, [loaderData]);
 
-  if(loading) {
+  if (loading) {
     return <div>Loading</div>
   }
 
-  if(error) {
+  if (error) {
     return <ErrorMessageBox message={error} />;
   }
 
   return <div className={`${sidebarExpanded ? "" : "md:max-w-[80vw] lg:max-w-[64vw]"} flex flex-col h-full gap-2 w-full`}>
     <div className="flex-1 flex flex-col items-start gap-2 overflow-scroll">
-      {groupData!.messages.map(messageObj => <MessageBubble key={messageObj.message.id} text={messageObj.message.content} isOwner={messageObj.message.userId === user!.id} time={messageObj.message.editedAt}/>)}
+      {groupData!.messages.map(messageObj => <MessageBubble key={messageObj.message.id} text={messageObj.message.content} isOwner={messageObj.message.userId === user!.id} datetime={messageObj.message.editedAt} />)}
     </div>
     <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={() => { }} />
   </div>
