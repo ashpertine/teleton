@@ -2,10 +2,10 @@ import type { Route } from "./+types/home";
 import Sidebar from "~/components/sidebar/Sidebar";
 import { useState } from "react";
 import { RootContentSidebar } from "~/components/sidebar/RootContentSidebar";
-import { SidebarContext } from "~/context/SidebarContext";
+import { SidebarContext } from "~/context/sidebar-context";
 import { Outlet, useOutletContext } from "react-router";
 import { type UserContext } from "./routeGuards/common";
-
+import { SocketProvider } from "~/components/SocketProvider";
 export function meta({ }: Route.MetaArgs) {
   return [
     { title: "Teleton" },
@@ -22,7 +22,9 @@ export default function Home() {
     <SidebarContext.Provider value={{ sidebarExpanded, setSidebarExpanded, sidebarDisplay, setSidebarDisplay }}>
       <Sidebar children={sidebarDisplay} />
     <div className="w-full m-2 flex justify-center">
-      <Outlet context={userContext} />
+      <SocketProvider>
+        <Outlet context={userContext} />
+      </SocketProvider>
     </div>
     </SidebarContext.Provider>
   </div>

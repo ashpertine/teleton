@@ -7,7 +7,7 @@ import { serverRoutes } from "~/api/serverRoutes";
 import { NavLink, useNavigate } from "react-router";
 import { getToken } from "~/routes/routeGuards/common";
 import { EffectDebounce } from "../helpers/Debounce";
-import { SidebarContext } from "../../context/SidebarContext";
+import { SidebarContext } from "../../context/sidebar-context";
 import { RootContentSidebar } from "./RootContentSidebar";
 
 const avatarColors = [

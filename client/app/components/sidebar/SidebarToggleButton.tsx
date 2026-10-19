@@ -1,6 +1,6 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
 import { useContext } from "react"
-import { SidebarContext } from "../../context/SidebarContext";
+import { SidebarContext } from "../../context/sidebar-context";
 
 export default function SidebarToggleButton() {
   const { sidebarExpanded, setSidebarExpanded } = useContext(SidebarContext);

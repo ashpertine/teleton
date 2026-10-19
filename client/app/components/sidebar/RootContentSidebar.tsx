@@ -1,7 +1,7 @@
 import { useState, useEffect, useContext } from "react";
 import { MessageSquarePlus, MessagesSquare, type LucideIcon, Icon } from "lucide-react";
 import UserSearchSideBar from "./UserSearchSidebar";
-import { SidebarContext } from "../../context/SidebarContext";
+import { SidebarContext } from "../../context/sidebar-context";
 
 function SelectionButton({ icon: Icon, text, onClickFunc }: { icon: LucideIcon, text: string, onClickFunc: (event: React.MouseEvent, ...other: unknown[]) => void }) {
   return <button type="button" 

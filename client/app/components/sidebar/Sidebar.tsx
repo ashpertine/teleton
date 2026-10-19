@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useContext } from "react";
 import SidebarToggleButton from "./SidebarToggleButton";
-import { SidebarContext } from "../../context/SidebarContext";
+import { SidebarContext } from "../../context/sidebar-context";
 
 
 export default function Sidebar({ children }: { children: React.ReactNode }) {

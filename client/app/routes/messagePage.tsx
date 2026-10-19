@@ -2,7 +2,8 @@ import { MessageInputBox } from "~/components/main/MessageInputBox";
 import { MessageBubble } from "~/components/main/MessageBubble";
 import { useState, useContext, useEffect } from "react";
 import { useOutletContext } from "react-router";
-import { SidebarContext } from "~/context/SidebarContext";
+import { SidebarContext } from "~/context/sidebar-context";
+import { useSocket } from "~/hooks/SocketHook";
 import type { Route } from "./+types/messagePage";
 import { jsonFetch } from "~/api/jsonFetch";
 import { serverRoutes } from "~/api/serverRoutes";
@@ -54,6 +55,8 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { message, group } = loaderData;
   const { user } = useOutletContext<UserContext>();
 
+  const socket = useSocket();
+  
   useEffect(() => {
     if (message) {
       setError(message);
