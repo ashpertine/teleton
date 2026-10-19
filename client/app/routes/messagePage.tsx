@@ -1,4 +1,4 @@
-import { MessageInputBox } from "~/components/main/MessageInputBox"
+import { MessageInputBox } from "~/components/main/MessageInputBox";
 import { MessageBubble } from "~/components/main/MessageBubble";
 import { useState, useContext, useEffect } from "react";
 import { useOutletContext } from "react-router";
@@ -8,63 +8,46 @@ import { jsonFetch } from "~/api/jsonFetch";
 import { serverRoutes } from "~/api/serverRoutes";
 import { getToken, type UserContext } from "./routeGuards/common";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
+import { type GetGroupData } from "../../types/api";
 
-type GetGroupData = {
-  meta: {
-    id: number,
-    name: string | null,
-    description: string | null,
-    is_dm: boolean,
-    dm_key: string,
-    created_at: string,
-  },
-  users: {
-    userId: number,
-    groupId: number,
-    role: string,
-    joined_at: null,
-  }[],
-  messages: {
-    message: {
-      id: number,
-      userId: number,
-      groupId: number,
-      content: string,
-      attachmentUrl: string | null,
-      createdAt: string,
-      editedAt: string,
-      editRevisions: number
-    },
-    reads: any
-  }[]
-}
+type MessagePageLoaderProps = {
+  message: string | null;
+  group: GetGroupData | null;
+};
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const groupId = params.groupId;
   try {
-    const response = await jsonFetch("GET", `${serverRoutes.group.base}/${groupId}`, null, getToken());
+    const response = await jsonFetch(
+      "GET",
+      `${serverRoutes.group.base}/${groupId}`,
+      null,
+      getToken(),
+    );
     const body = await response.json();
     if (!response.ok) {
       return {
-        message: body.message as string | undefined ?? "An unknown error occured.",
-        group: null
-      }
+        message:
+          (body.message as string | undefined) ?? "An unknown error occured.",
+        group: null,
+      };
     }
     return {
       message: null,
-      group: body.group as GetGroupData
-    }
+      group: body.group as GetGroupData,
+    };
   } catch (error) {
     return {
       message: (error as Error).message,
       group: null,
-    }
+    };
   }
 }
 
 export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { sidebarExpanded } = useContext(SidebarContext);
   const [messageValue, setMessageValue] = useState("");
+  const [infoValue, setInfoValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [groupData, setGroupData] = useState<GetGroupData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -84,18 +67,49 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     }
   }, [loaderData]);
 
+  useEffect(() => {
+    if (groupData && groupData.meta.is_dm) {
+      const otherUser = groupData.users.find((x) => x.userId !== user!.id);
+      if (!otherUser) {
+        setError("Cannot find user for DM.");
+        return;
+      }
+      if (otherUser.role === "invited") {
+        setInfoValue(`${otherUser.username} has been invited to your chat.`);
+      }
+    }
+  }, [groupData]);
+
   if (loading) {
-    return <div>Loading</div>
+    return <div>Loading</div>;
   }
 
   if (error) {
     return <ErrorMessageBox message={error} />;
   }
 
-  return <div className={`${sidebarExpanded ? "" : "md:max-w-[80vw] lg:max-w-[64vw]"} flex flex-col h-full gap-2 w-full`}>
-    <div className="flex-1 flex flex-col items-start gap-2 overflow-scroll">
-      {groupData!.messages.map(messageObj => <MessageBubble key={messageObj.message.id} text={messageObj.message.content} isOwner={messageObj.message.userId === user!.id} datetime={messageObj.message.editedAt} />)}
+  return (
+    <div
+      className={`${sidebarExpanded ? "" : "md:max-w-[80vw] lg:max-w-[64vw]"} flex flex-col h-full gap-2 w-full`}
+    >
+      <div className="flex-1 flex flex-col items-start gap-2 overflow-scroll">
+        {groupData!.messages.map((messageObj) => (
+          <MessageBubble
+            key={messageObj.message.id}
+            text={messageObj.message.content}
+            isOwner={messageObj.message.userId === user!.id}
+            datetime={messageObj.message.editedAt}
+          />
+        ))}
+      </div>
+      {infoValue.length > 0 ? (
+        <div className="self-center text-mist-300">{infoValue}</div>
+      ) : null}
+      <MessageInputBox
+        messageValue={messageValue}
+        setMessageValue={setMessageValue}
+        submitFunc={() => {}}
+      />
     </div>
-    <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={() => { }} />
-  </div>
+  );
 }

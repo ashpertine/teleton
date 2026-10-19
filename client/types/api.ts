@@ -1,6 +1,72 @@
 export type User = {
-  id: number,
-  username: string,
-  about: null | string,
-  createdAt: string
+  id: number;
+  username: string;
+  about: string | null;
+  createdAt: string;
+};
+
+export type UserSocial = {
+  id: number;
+  userId: number | null;
+  link: string;
+};
+
+export type Group = {
+  id: number;
+  name: string | null;
+  description: string | null;
+  is_dm: boolean;
+  dm_key: string | null;
+  created_at: string;
+};
+
+export type GroupUser = {
+  userId: number | null;
+  groupId: number | null;
+  role: "admin" | "member" | "invited" | "left";
+  joined_at: string | null;
+};
+
+export type GroupUserWithUser = GroupUser & {
+  about: User["about"];
+  username: User["username"];
+};
+
+export type GetGroupData = {
+  meta: Group;
+  users: GroupUserWithUser[];
+  messages: {
+    message: Message;
+    reads: ReadMessage[];
+  }[];
+};
+
+export type MessageResult = {
+  message: Message;
+  reads: ReadMessage[];
+};
+
+export type Message = {
+  id: number;
+  createdAt: string;
+  userId: number | null;
+  groupId: number | null;
+  content: string;
+  attachmentUrl: string | null;
+  editedAt: string;
+  editRevisions: number;
+};
+
+export type ReadMessage = {
+  readByUserId: number | null;
+  messageId: number | null;
+  hasRead: boolean;
+  readAt: string | null;
+};
+
+export type Friend = {
+  created_at: string | null;
+  fromUserId: number | null;
+  toUserId: number | null;
+  has_accepted: boolean | null;
 };

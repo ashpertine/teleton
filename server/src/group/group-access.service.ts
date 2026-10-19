@@ -1,8 +1,9 @@
 import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { group, groupUser} from "../db/schema.ts";
-import { eq, and } from "drizzle-orm";
+import { group, groupUser, user} from "../db/schema.ts";
+import { eq, and, type SQL } from "drizzle-orm";
+import { GroupUserWithUser } from "../types/custom.js";
 
 
 @Injectable()
@@ -11,6 +12,26 @@ export class GroupAccessService {
 
   async findGroup(groupId: number) {
     return (await this.db.select().from(group).where(eq(group.id, groupId)).limit(1))[0] ?? null;
+  }
+
+  async findGroupUserWithUser(whereFn?: SQL): Promise<GroupUserWithUser[]> {
+    return (await this.db.select().from(groupUser).where(whereFn).leftJoin(user, eq(groupUser.userId, user.id))).map(x => {
+      if(!x.user) {
+        throw new HttpException("User record that matches groupUser record is not found", HttpStatus.INTERNAL_SERVER_ERROR);
+      }
+      return {
+        ...x.group_user,
+        username: x.user.username,
+        about: x.user.about
+      }
+    });
+  }
+
+  async findGroupUserByGroup(userId: number, groupId: number) {
+    return (await this.db.select().from(groupUser).leftJoin(group, eq(groupUser.groupId, group.id)).where(and(
+      eq(groupUser.userId, userId),
+      eq(groupUser.groupId, groupId)
+    )).limit(1))
   }
   
   async handleGroupAccess(userId: number, groupId: number) {

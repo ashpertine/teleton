@@ -1,5 +1,6 @@
 import { Controller, Get, Post, Req, UseGuards, Body, Param, HttpException, HttpStatus } from "@nestjs/common";
-import { GroupService, type GetGroupData } from "./group.service.ts";
+import type { GetGroupData } from "../types/custom.js";
+import { GroupService } from "./group.service.ts";
 import type { Request } from "express";
 import { JwtAuthGuard } from "../auth/jwt.guard.ts";
 import { NewDmDto } from "./group.dto.ts";

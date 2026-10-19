@@ -3,7 +3,7 @@ import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Message, message, ReadMessage, readMessage } from "../db/schema.ts";
 import { DatabaseError } from "pg";
-import { DrizzleQueryError, eq } from "drizzle-orm";
+import { DrizzleQueryError, eq, asc } from "drizzle-orm";
 
 export type MessageResult = {
   message: Message,
@@ -28,8 +28,8 @@ export class MessageService {
     }
   }
 
-  async findMessagesByGroup(groupId: number) {
-    const messageResults = (await this.db.select().from(message).leftJoin(readMessage, eq(message.id, readMessage.messageId)).where(eq(message.groupId, groupId)));
+  async findMessagesByGroup(groupId: number, limit: number) {
+    const messageResults = (await this.db.select().from(message).leftJoin(readMessage, eq(message.id, readMessage.messageId)).where(eq(message.groupId, groupId)).orderBy(asc(message.createdAt)).limit(limit));
     const messageResultsMap = new Map<number, MessageResult>();
     for (const row of messageResults) {
       let entry = messageResultsMap.get(row.message.id);

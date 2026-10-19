@@ -2,18 +2,12 @@ import { HttpException, HttpStatus, Injectable, InternalServerErrorException } f
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { group, Group, groupUser, user, NewGroup, GroupUser, Message } from "../db/schema.ts";
+import type { GetGroupData } from "../types/custom.js";
 import { eq, and, getColumns } from "drizzle-orm";
 import { UserService } from "../users/user.service.ts";
 import { DatabaseError } from "pg";
 import { type MessageResult, MessageService } from "../message/message.service.ts";
 import { GroupAccessService } from "./group-access.service.ts";
-
-
-export type GetGroupData = {
-  meta: Group,
-  users: GroupUser[],
-  messages: MessageResult[],
-}
 
 
 @Injectable()
@@ -25,13 +19,6 @@ export class GroupService {
     private groupAccessService: GroupAccessService
   ) { }
 
-  async findGroupUserRecord(userId: number, groupId: number) {
-    return (await this.db.select().from(groupUser).leftJoin(group, eq(groupUser.groupId, group.id)).where(and(
-      eq(groupUser.userId, userId),
-      eq(groupUser.groupId, groupId)
-    )))
-  }
-
   async findGroupWithAuthorize(userId: number, groupId: number) {
     const { group } = await this.groupAccessService.handleGroupAccess(userId, groupId);
     return group;
@@ -39,8 +26,8 @@ export class GroupService {
 
   async findAllGroupData(userId: number, groupId: number) {
     const group = await this.findGroupWithAuthorize(userId, groupId);
-    const grpUsers = await this.db.select().from(groupUser).where(eq(groupUser.groupId, groupId));
-    const messages = await this.messageService.findMessagesByGroup(groupId);
+    const grpUsers = await this.groupAccessService.findGroupUserWithUser(eq(groupUser.groupId, groupId))
+    const messages = await this.messageService.findMessagesByGroup(groupId, 50);
     return {
       meta: group,
       users: grpUsers,
@@ -141,7 +128,7 @@ export class GroupService {
   }
 
   async joinGroup(userId: number, groupId: number) {
-    const [groupUserRecord] = await this.findGroupUserRecord(userId, groupId);
+    const [groupUserRecord] = await this.groupAccessService.findGroupUserByGroup(userId, groupId);
     if (!groupUserRecord || groupUserRecord.group_user.role !== "invited") throw new HttpException("You cannot accept the invitation.", HttpStatus.BAD_REQUEST);
 
     const joinedMember = (await this.db.update(groupUser).set({ role: groupUserRecord.group!.is_dm ? "admin" : "member", joined_at: new Date() })
