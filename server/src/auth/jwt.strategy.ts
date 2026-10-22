@@ -5,7 +5,7 @@ import { jwtConstants } from "./jwt.constants.ts";
 
 export type JwtPayload = {
   user: string,
-  sub: number
+  sub: number // userId
 }
 
 @Injectable()

@@ -55,8 +55,9 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { message, group } = loaderData;
   const { user } = useOutletContext<UserContext>();
 
-  const socket = useSocket();
-  
+  const { socket: contextSocket } = useSocket();
+  const socket = contextSocket!;
+
   useEffect(() => {
     if (message) {
       setError(message);
@@ -79,6 +80,9 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       }
       if (otherUser.role === "invited") {
         setInfoValue(`${otherUser.username} has been invited to your chat.`);
+        socket.emit("new", "hi", (result: string) => {
+          console.log(result);
+        })
       }
     }
   }, [groupData]);

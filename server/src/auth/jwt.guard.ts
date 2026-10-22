@@ -8,7 +8,7 @@ export class JwtAuthGuard implements CanActivate {
     const res = context.switchToHttp().getResponse();
 
     const user: Express.User = await new Promise((resolve, reject) => {
-      passport.authenticate('jwt', { session: false}, (err: Error, user: Express.User | null) => {
+      passport.authenticate('jwt', { session: false}, (err: Error | null, user: Express.User | null) => {
         if(err || !user) {
           return reject(err || new UnauthorizedException());
         }

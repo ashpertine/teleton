@@ -1,12 +1,28 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { UserService } from '../users/user.service.ts';
 import { JwtService } from '@nestjs/jwt';
+import jwt from 'jsonwebtoken'
 import bcrypt from "bcryptjs";
 import { NewUser, User } from '../db/schema.ts';
+import { jwtConstants } from './jwt.constants.ts';
+import { JwtPayload } from './jwt.strategy.ts';
 
 @Injectable()
 export class AuthService {
   constructor(private userService: UserService, private jwtService: JwtService) {}
+
+  async validateFromToken(token: string): Promise<User | null> {
+    const split = token.split(' ')
+    const tokenExtracted = split.length > 1 ? split[1]! : token;
+    try {
+      const decoded = jwt.verify(tokenExtracted, jwtConstants.secret);
+      if(typeof decoded === 'string') throw new Error("Invalid token payload");
+      const user = await this.userService.findUserReturnAll(Number(decoded.sub));
+      return user;
+    }catch(error) {
+      throw new HttpException((error as Error).message, HttpStatus.BAD_REQUEST);
+    }
+  }
 
   async validateUser(username: string, password: string): Promise<User | null> {
     const user = await this.userService.findUserByNameReturnAll(username);
