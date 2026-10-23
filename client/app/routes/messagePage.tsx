@@ -9,7 +9,7 @@ import { jsonFetch } from "~/api/jsonFetch";
 import { serverRoutes } from "~/api/serverRoutes";
 import { getToken, type UserContext } from "./routeGuards/common";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
-import { type GetGroupData } from "../../types/api";
+import { type GetGroupData, type Message } from "../../types/api";
 
 type MessagePageLoaderProps = {
   message: string | null;
@@ -58,6 +58,28 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { socket: contextSocket } = useSocket();
   const socket = contextSocket!;
 
+  const sendMsg = () => {
+    if (!messageValue.length) return;
+
+    const tempMessageVal = messageValue;
+    setMessageValue("");
+    socket.emit("new", { messageValue: tempMessageVal, userId: user!.id, groupId: groupData!.meta.id }, (data: { newMessage: Message }) => {
+      const newMessageWithReads = {
+        message: data.newMessage,
+        reads: []
+      }
+      let messages = [...groupData!.messages]
+      messages.push(newMessageWithReads);
+
+      const newGroupData = {
+        ...groupData,
+        messages
+      } as GetGroupData;
+
+      setGroupData(newGroupData);
+    });
+  }
+
   useEffect(() => {
     if (message) {
       setError(message);
@@ -80,9 +102,6 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       }
       if (otherUser.role === "invited") {
         setInfoValue(`${otherUser.username} has been invited to your chat.`);
-        socket.emit("new", "hi", (result: string) => {
-          console.log(result);
-        })
       }
     }
   }, [groupData]);
@@ -115,7 +134,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       <MessageInputBox
         messageValue={messageValue}
         setMessageValue={setMessageValue}
-        submitFunc={() => {}}
+        submitFunc={sendMsg}
       />
     </div>
   );
