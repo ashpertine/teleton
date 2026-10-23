@@ -12,10 +12,10 @@ import { GroupAccessService } from "./group-access.service.ts";
 
 @Injectable()
 export class GroupService {
-  constructor(@InjectDrizzle() 
-    private readonly db: NodePgDatabase, 
-    private userService: UserService, 
-    private messageService: MessageService, 
+  constructor(@InjectDrizzle()
+  private readonly db: NodePgDatabase,
+    private userService: UserService,
+    private messageService: MessageService,
     private groupAccessService: GroupAccessService
   ) { }
 
@@ -60,7 +60,7 @@ export class GroupService {
         return created;
       });
 
-      if(inviteMsg) {
+      if (inviteMsg) {
         await this.messageService.insertNewMessage(fromUserId, created.id, inviteMsg);
       }
 
@@ -128,7 +128,7 @@ export class GroupService {
   }
 
   async joinGroup(userId: number, groupId: number) {
-    const [groupUserRecord] = await this.groupAccessService.findGroupUserByGroup(userId, groupId);
+    const groupUserRecord = await this.groupAccessService.findGroupUserByGroup(userId, groupId);
     if (!groupUserRecord || groupUserRecord.group_user.role !== "invited") throw new HttpException("You cannot accept the invitation.", HttpStatus.BAD_REQUEST);
 
     const joinedMember = (await this.db.update(groupUser).set({ role: groupUserRecord.group!.is_dm ? "admin" : "member", joined_at: new Date() })

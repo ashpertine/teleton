@@ -8,7 +8,6 @@ import { HttpToWsExceptionFilter } from "../filters/httpToWs.ts";
 
 @UseFilters(new HttpToWsExceptionFilter)
 @WebSocketGateway({
-  namespace: "message",
   cors: {
     origin: "http://localhost:5173"
   }

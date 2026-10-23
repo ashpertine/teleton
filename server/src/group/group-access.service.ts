@@ -1,7 +1,7 @@
 import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { group, groupUser, user} from "../db/schema.ts";
+import { group, groupUser, user } from "../db/schema.ts";
 import { eq, and, type SQL } from "drizzle-orm";
 import { GroupUserWithUser } from "../types/custom.js";
 
@@ -16,7 +16,7 @@ export class GroupAccessService {
 
   async findGroupUserWithUser(whereFn?: SQL): Promise<GroupUserWithUser[]> {
     return (await this.db.select().from(groupUser).where(whereFn).leftJoin(user, eq(groupUser.userId, user.id))).map(x => {
-      if(!x.user) {
+      if (!x.user) {
         throw new HttpException("User record that matches groupUser record is not found", HttpStatus.INTERNAL_SERVER_ERROR);
       }
       return {
@@ -31,21 +31,21 @@ export class GroupAccessService {
     return (await this.db.select().from(groupUser).leftJoin(group, eq(groupUser.groupId, group.id)).where(and(
       eq(groupUser.userId, userId),
       eq(groupUser.groupId, groupId)
-    )).limit(1))
+    )).limit(1))[0] ?? null;
   }
-  
+
   async handleGroupAccess(userId: number, groupId: number) {
     const missingMsg = "Group/DM not found!";
     const grpUser = (await this.db.select().from(groupUser).where(and(eq(groupUser.userId, userId), eq(groupUser.groupId, groupId))).limit(1))[0]
-    if(!grpUser) throw new HttpException(missingMsg, HttpStatus.NOT_FOUND);
+    if (!grpUser) throw new HttpException(missingMsg, HttpStatus.NOT_FOUND);
     const group = await this.findGroup(groupId);
-    if(!group) throw new HttpException(missingMsg, HttpStatus.NOT_FOUND);
-    
-    return { grpUser, group};
+    if (!group) throw new HttpException(missingMsg, HttpStatus.NOT_FOUND);
+
+    return { grpUser, group };
   }
 
   async findDmGroupId(userAId: number, userBId: number) {
-    const grp = (await this.db.select({id: group.id}).from(group).where(eq(group.dm_key, `${Math.min(userAId, userBId)}:${Math.max(userAId, userBId)}`)).limit(1))[0] ?? null;
+    const grp = (await this.db.select({ id: group.id }).from(group).where(eq(group.dm_key, `${Math.min(userAId, userBId)}:${Math.max(userAId, userBId)}`)).limit(1))[0] ?? null;
     return grp ? grp.id : grp;
   }
 }
