@@ -12,3 +12,9 @@ export class NewDmDto {
   @IsString()
   inviteMsg: string | null
 }
+
+export class JoinGroupDto {
+  @IsNotEmpty()
+  @IsNumber()
+  groupId: number
+}

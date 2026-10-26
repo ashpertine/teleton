@@ -1,5 +1,5 @@
 import { BaseWsExceptionFilter, WsException } from "@nestjs/websockets";
-import { ArgumentsHost, HttpException } from "@nestjs/common";
+import { ArgumentsHost, Catch, HttpException } from "@nestjs/common";
 
 /* the first object shape is from class validator errors, and responses can be strings when HttpExceptions are caught */
 type CaughtResponse = {
@@ -8,6 +8,7 @@ type CaughtResponse = {
   message: string | string[]
 } | string
 
+@Catch(HttpException)
 export class HttpToWsExceptionFilter extends BaseWsExceptionFilter {
   catch(exception: HttpException, host: ArgumentsHost) {
     const response: CaughtResponse = exception.getResponse() as CaughtResponse;

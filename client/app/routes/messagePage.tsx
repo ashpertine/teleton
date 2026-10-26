@@ -7,13 +7,21 @@ import { useSocket } from "~/hooks/SocketHook";
 import type { Route } from "./+types/messagePage";
 import { getToken, type UserContext } from "./routeGuards/common";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
-import { type GetGroupData, type Message } from "../../types/api";
+import { type GetGroupData, type Group, type Message } from "../../types/api";
 import { groupDataApi } from "~/api/group";
+import { AcceptChatPrompt } from "~/components/main/AcceptChatPrompt";
 
+// TODO: fix accepting invite causes undefined behavior
 type MessagePageLoaderProps = {
   message: string | null;
   group: GetGroupData | null;
 };
+
+// object used to dynamically show components and information to the user
+type GroupState = {
+  infoMsg?: string,
+  inputComp: "acceptPrompt" | "msgBox"
+}
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const groupId = params.groupId;
@@ -22,34 +30,35 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
     return {
       message: null,
       group
-    };
+    } as MessagePageLoaderProps;
   } catch (error) {
     return {
       message: (error as Error).message,
       group: null,
-    };
+    } as MessagePageLoaderProps;
   }
 }
 
 export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { sidebarExpanded } = useContext(SidebarContext);
   const [messageValue, setMessageValue] = useState("");
-  const [infoValue, setInfoValue] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [groupData, setGroupData] = useState<GetGroupData | null>(null);
+  const [groupState, setGroupState] = useState<GroupState | null>(null);
+
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const { message, group } = loaderData;
   const { user } = useOutletContext<UserContext>();
 
-  const { socket: contextSocket } = useSocket();
-  const socket = contextSocket!;
+  const { socketMap: contextSocketMap } = useSocket();
+  const messageSocket = contextSocketMap!.get('messages')!;
+  const groupSocket = contextSocketMap!.get('group')!;
 
-  const sendMsg = () => {
+  function sendMsg() {
     if (!messageValue.length) return;
-
     const tempMessageVal = messageValue;
     setMessageValue("");
-    socket.emit("new", { messageValue: tempMessageVal, userId: user!.id, groupId: groupData!.meta.id }, (data: { newMessage: Message }) => {
+    messageSocket.emit("new", { messageValue: tempMessageVal, userId: user!.id, groupId: groupData!.meta.id }, (data: { newMessage: Message }) => {
       const newMessageWithReads = {
         message: data.newMessage,
         reads: []
@@ -66,6 +75,45 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     });
   }
 
+  function acceptInvite() {
+    groupSocket.emit("joinGrp", { groupId: groupData!.meta.id }, (data: { group: GetGroupData }) => {
+      const users = data.group.users;
+      console.log(users);
+      const newGroupData = {
+        ...groupData,
+        users
+      } as GetGroupData;
+
+      setGroupData(newGroupData);
+    });
+  }
+
+  function getGroupState() {
+    if(!groupData) return null;
+
+    let stateObj = {} as GroupState;
+    if (groupData.meta.is_dm) {
+      const thisUser = groupData.users.find(x => x.userId === user!.id);
+      const otherUser = groupData.users.find(x => x.userId !== user!.id);
+      if (!otherUser || !thisUser) {
+        setError("Cannot find user for DM.");
+        return null;
+      }
+      
+      if(thisUser.role === "invited") {
+        stateObj.inputComp = "acceptPrompt";
+      }else {
+        stateObj.inputComp = "msgBox";
+      }
+
+      if (otherUser.role === "invited") {
+        stateObj.infoMsg = `${otherUser.username} has been invited to your chat.`;
+      }
+    }
+
+    return stateObj;
+  }
+  
   useEffect(() => {
     if (message) {
       setError(message);
@@ -80,16 +128,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   }, [loaderData]);
 
   useEffect(() => {
-    if (groupData && groupData.meta.is_dm) {
-      const otherUser = groupData.users.find((x) => x.userId !== user!.id);
-      if (!otherUser) {
-        setError("Cannot find user for DM.");
-        return;
-      }
-      if (otherUser.role === "invited") {
-        setInfoValue(`${otherUser.username} has been invited to your chat.`);
-      }
-    }
+    setGroupState(getGroupState());
   }, [groupData]);
 
   if (loading) {
@@ -114,14 +153,13 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
           />
         ))}
       </div>
-      {infoValue.length > 0 ? (
-        <div className="self-center text-mist-300">{infoValue}</div>
+      {groupState && groupState.infoMsg ? (
+        <div className="self-center text-mist-300">{groupState!.infoMsg}</div>
       ) : null}
-      <MessageInputBox
-        messageValue={messageValue}
-        setMessageValue={setMessageValue}
-        submitFunc={sendMsg}
-      />
+      {
+        groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={""} acceptFunc={acceptInvite} rejectFunc={() => {}}/> :
+        <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={sendMsg}  />
+      }
     </div>
   );
 }

@@ -11,13 +11,13 @@ import { JwtPayload } from './jwt.strategy.ts';
 export class AuthService {
   constructor(private userService: UserService, private jwtService: JwtService) {}
 
-  async validateFromToken(token: string): Promise<User | null> {
+  async validateFromToken(token: string): Promise<Omit<User, "password"> | null> {
     const split = token.split(' ')
     const tokenExtracted = split.length > 1 ? split[1]! : token;
     try {
       const decoded = jwt.verify(tokenExtracted, jwtConstants.secret);
       if(typeof decoded === 'string') throw new Error("Invalid token payload");
-      const user = await this.userService.findUserReturnAll(Number(decoded.sub));
+      const user = await this.userService.findUser(Number(decoded.sub));
       return user;
     }catch(error) {
       throw new HttpException((error as Error).message, HttpStatus.BAD_REQUEST);
