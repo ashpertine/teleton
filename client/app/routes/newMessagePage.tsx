@@ -7,6 +7,8 @@ import { getToken } from "./routeGuards/common";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
 import type { User } from "../../types/api";
 import { replace, useNavigate } from "react-router";
+import { getUserApi } from "~/api/user";
+import { newDmApi } from "~/api/group";
 
 export async function clientLoader({ request, params }: Route.ClientLoaderArgs) {
   const url = new URL(request.url);
@@ -22,10 +24,7 @@ export async function clientLoader({ request, params }: Route.ClientLoaderArgs) 
   };
 
   try {
-    const res = await jsonFetch("GET", `${serverRoutes.user.base}/${userNum}`, null, getToken());
-    const body = await res.json();
-    const user: User = body.user;
-    const dm: number | null = body.dm;
+    const { user, dm } = await getUserApi(Number(userNum));
     if(dm) return replace(`/dm/${dm}`)
     
     return {
@@ -58,13 +57,12 @@ export default function NewMessagePage({ loaderData }: Route.ComponentProps) {
 
   const submitFunc = async () => {
     if(!toUser) return;
-    const response = await jsonFetch("POST", serverRoutes.group.new.dmChat, { toUser: toUser.id, inviteMsg: messageValue }, getToken());
-    if (!response.ok) {
-      const message: string = (await response.json()).message;
-      setError(message);
+    try {
+      const newDmGroup = await newDmApi(toUser.id, messageValue);
+      return navigate(`/dm/${newDmGroup.id}`, { replace: true });
+    }catch(error) {
+      setError((error as Error).message);
     }
-    const newDmGroup = (await response.json()).newDmGroup;
-    return navigate(`/dm/${newDmGroup.id}`, { replace: true});
   }
 
   return error !== null ? <ErrorMessageBox message={error} /> : <div className="flex flex-col h-full gap-2 w-full">

@@ -34,7 +34,7 @@ export class AuthService {
   async loginUser(user: Express.User) {
     const payload = { user: user.username, sub: user.userId };
     return {
-      access_token: this.jwtService.sign(payload)
+      accessToken: this.jwtService.sign(payload)
     };
   }
 

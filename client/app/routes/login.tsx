@@ -1,12 +1,11 @@
-import { data, redirect } from "react-router";
+import { redirect } from "react-router";
 import type { Route } from "./+types/login";
 import AuthForm from "~/components/AuthForm";
 import { useSearchParams } from "react-router";
 import { useState, useEffect } from "react";
-import { LOCAL_TOKEN_KEY } from "./routeGuards/protected";
-import { serverRoutes } from "~/api/serverRoutes";
-import { jsonFetch, UnauthorizedError } from "~/api/jsonFetch";
+import { UnauthorizedError } from "~/api/jsonFetch";
 import { login } from "./routeGuards/common";
+import { loginUserApi } from "~/api/auth";
 
 export function meta({ }: Route.MetaArgs) {
   return [
@@ -22,9 +21,8 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
   }
 
   try {
-    const response = await jsonFetch("POST", serverRoutes.auth.login, jsonPayload, null);
-    const body = await response.json() as { access_token: number };
-    login(String(body.access_token));
+    const token = await loginUserApi(jsonPayload);
+    login(token);
     const redirectTo = (new URLSearchParams(window.location.search)).get("redirect") ?? "";
     return redirect((new URL(redirectTo, window.location.origin)).pathname);
   } catch (error) {

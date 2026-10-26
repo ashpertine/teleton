@@ -2,13 +2,12 @@ import { useContext, useEffect, useState } from "react";
 import { Search, ArrowLeft } from "lucide-react";
 
 import { type User } from "../../../types/api";
-import { jsonFetch, UnauthorizedError } from "~/api/jsonFetch";
-import { serverRoutes } from "~/api/serverRoutes";
 import { NavLink, useNavigate } from "react-router";
-import { getToken } from "~/routes/routeGuards/common";
 import { EffectDebounce } from "../helpers/Debounce";
 import { SidebarContext } from "../../context/sidebar-context";
 import { RootContentSidebar } from "./RootContentSidebar";
+import { userSearchApi } from "~/api/user";
+import { UnauthorizedError } from "~/api/jsonFetch";
 
 const avatarColors = [
   "bg-sky-600",
@@ -59,23 +58,19 @@ export default function UserSearchSideBar() {
     let ignore = false;
     setLoading(true);
     debounce.start(() => {
-      jsonFetch("GET", `${serverRoutes.user.search}?q=${encodeURIComponent(query)}`, null, getToken()).then(response => {
-        response.json().then(body => {
-          const foundUsers: User[] = body.foundUsers;
-          if (!ignore) setResults(foundUsers);
-        })
+      userSearchApi(query).then(foundUsers => {
+        if(!ignore) setResults(foundUsers);
       }).catch(error => {
-        if (ignore) return;
-        if (error instanceof UnauthorizedError) {
-          return navigate('/login?expired=1');
+        if(ignore) return;
+        if(error instanceof UnauthorizedError) {
+          return navigate('login?expired=1');
         }
-
         throw error;
       }).finally(() => {
         setLoading(false);
-      });
+      })
+    })
 
-    });
 
     return () => {
       ignore = true;

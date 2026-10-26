@@ -5,11 +5,10 @@ import { useOutletContext } from "react-router";
 import { SidebarContext } from "~/context/sidebar-context";
 import { useSocket } from "~/hooks/SocketHook";
 import type { Route } from "./+types/messagePage";
-import { jsonFetch } from "~/api/jsonFetch";
-import { serverRoutes } from "~/api/serverRoutes";
 import { getToken, type UserContext } from "./routeGuards/common";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
 import { type GetGroupData, type Message } from "../../types/api";
+import { groupDataApi } from "~/api/group";
 
 type MessagePageLoaderProps = {
   message: string | null;
@@ -19,23 +18,10 @@ type MessagePageLoaderProps = {
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const groupId = params.groupId;
   try {
-    const response = await jsonFetch(
-      "GET",
-      `${serverRoutes.group.base}/${groupId}`,
-      null,
-      getToken(),
-    );
-    const body = await response.json();
-    if (!response.ok) {
-      return {
-        message:
-          (body.message as string | undefined) ?? "An unknown error occured.",
-        group: null,
-      };
-    }
+    const group = await groupDataApi(Number(groupId));
     return {
       message: null,
-      group: body.group as GetGroupData,
+      group
     };
   } catch (error) {
     return {

@@ -1,8 +1,7 @@
 import type { Route } from "./+types/signup";
 import { redirect } from "react-router";
-import { serverRoutes } from "~/api/serverRoutes";
-import { jsonFetch } from "~/api/jsonFetch";
 import AuthForm from "~/components/AuthForm";
+import { signupUserApi } from "~/api/auth";
 
 export function meta({ }: Route.MetaArgs) {
   return [
@@ -18,13 +17,12 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
     "confirmPassword": formData.get("confirmPassword")
   }
 
-  const response: Response = await jsonFetch("POST", serverRoutes.auth.signup, jsonPayload, null);
-  if (!response.ok) {
-    const body: { message: string[] | string } = await response.json();
-    return { message: body.message }
+  try {
+    await signupUserApi(jsonPayload);
+    return redirect("/login?boarding=1");
+  }catch(error) {
+    return { message: (error as Error).message };
   }
-
-  return redirect("/login?boarding=1");
 }
 
 export default function SignUpPage({ actionData }: Route.ComponentProps) {

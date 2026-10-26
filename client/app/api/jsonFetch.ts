@@ -6,8 +6,17 @@ export class UnauthorizedError extends Error {
   }
 }
 
+type Result<T> = {
+  data?: T,
+  error?: JsonError | null
+}
 
-export async function jsonFetch(method: string, url: string, body: Record<string, unknown> | null = null, token: string | null) {
+type JsonError = {
+  statusCode: number,
+  message: string | null
+}
+
+export async function jsonFetch<T>(method: string, url: string, body: Record<string, unknown> | null = null, token: string | null): Promise<Result<T>> {
   const response = await fetch(url, {
     method: method,
     headers: {
@@ -17,12 +26,24 @@ export async function jsonFetch(method: string, url: string, body: Record<string
     body: body ? JSON.stringify(body) : undefined
   });
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      logout();
-      throw new UnauthorizedError("You are not logged in.");
-    }
+  if (response.status === 401) {
+    logout();
+    throw new UnauthorizedError("You are not logged in.");
   }
 
-  return response;
+  const json = await response.json();
+
+  if (!response.ok) {
+    return {
+      error: json as JsonError
+    } as Result<T>
+  }
+
+  return {
+    data: json as T,
+  } as Result<T>;
+}
+
+export function handleFetchError<T>(result: Result<T>) {
+  if(!result.data && result.error) throw new Error(result.error.message ?? "Error occured.");
 }

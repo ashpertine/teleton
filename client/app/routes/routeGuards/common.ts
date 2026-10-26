@@ -3,6 +3,7 @@ import { LOCAL_TOKEN_KEY } from "./protected";
 import { redirect } from "react-router";
 import { serverRoutes } from "~/api/serverRoutes";
 import type { User } from "../../../types/api";
+import { getProfileApi } from "~/api/auth";
 
 export function logout() {
   localStorage.removeItem(LOCAL_TOKEN_KEY);
@@ -44,10 +45,9 @@ export async function routeGuard(inverted: boolean = false): Promise<Response | 
   }
 
   try {
-    const response = await jsonFetch("GET", serverRoutes.auth.profile, null, token);
-    const body: User = (await response.json()).profile;
+    const user = await getProfileApi();
     return {
-      user: body
+      user
     };
   } catch (error) {
     if (error instanceof UnauthorizedError) {

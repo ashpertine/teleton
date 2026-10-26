@@ -1,0 +1,17 @@
+import { getToken } from "~/routes/routeGuards/common";
+import { handleFetchError, jsonFetch } from "./jsonFetch";
+import { serverRoutes } from "./serverRoutes";
+import type { Group, GetGroupData } from "../../types/api";
+
+export async function newDmApi(toUser: number, inviteMsg: string): Promise<Group> {
+  const result = await jsonFetch<{ newDmGroup: Group}>("POST", serverRoutes.group.new.dmChat, { toUser, inviteMsg }, getToken());
+  handleFetchError(result);
+
+  return result.data!.newDmGroup;
+}
+export async function groupDataApi(groupId: number): Promise<GetGroupData> {
+  const result = (await jsonFetch<{ group: GetGroupData }>("GET", `${serverRoutes.group.base}/${groupId}`, null, getToken()));
+  handleFetchError(result);
+
+  return result.data!.group;
+}
