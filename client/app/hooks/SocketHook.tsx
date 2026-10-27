@@ -1,8 +1,8 @@
 import { useContext } from "react";
 import { SocketContext } from "~/context/socket-context";
 
-export function useSocket() {
+export function useSocket(namespace: string) {
   const context = useContext(SocketContext);
-  if(context === undefined) throw new Error("useSocket must be used within a SocketProvider.")
-  return context
+  if(context.socketMap && context.socketMap.get(namespace) === undefined) console.warn("An invalid socket namespace has been used: ", namespace);
+  return context.socketMap ? context.socketMap.get(namespace) ?? null : null;
 }

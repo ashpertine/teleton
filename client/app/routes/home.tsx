@@ -17,13 +17,12 @@ export default function Home() {
   const [sidebarDisplay, setSidebarDisplay] = useState<React.ReactNode>(<RootContentSidebar />);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const userContext = useOutletContext<UserContext>();
-  const url = "http://localhost:3000/";
 
   return <div className="bg-mist-900 h-screen text-mist-100 flex">
     <SidebarContext.Provider value={{ sidebarExpanded, setSidebarExpanded, sidebarDisplay, setSidebarDisplay }}>
       <Sidebar children={sidebarDisplay} />
       <div className="w-full m-2 flex justify-center">
-        <SocketProvider url={url}>
+        <SocketProvider>
           <Outlet context={userContext} />
         </SocketProvider>
       </div>

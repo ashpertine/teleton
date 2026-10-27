@@ -1,4 +1,4 @@
-import { ConnectedSocket, MessageBody, OnGatewayConnection, SubscribeMessage, WebSocketGateway, WsException } from "@nestjs/websockets";
+import { ConnectedSocket, MessageBody, OnGatewayConnection, SubscribeMessage, WebSocketGateway, WebSocketServer, WsException } from "@nestjs/websockets";
 import { UseFilters } from "@nestjs/common";
 import { AuthService } from "../auth/auth.service.ts";
 import { HttpToWsExceptionFilter } from "../filters/httpToWs.ts";
@@ -18,9 +18,11 @@ import { GroupAccessService } from "./group-access.service.ts";
 })
 
 export class GroupGateway implements OnGatewayConnection {
+  @WebSocketServer() server: Socket;
   constructor(private authService: AuthService, private groupService: GroupService, private groupAccessService: GroupAccessService) { }
 
   async handleConnection(client: any, ...args: any[]) {
+    console.log(client);
     const headers = client.handshake.headers;
     const user = await this.authService.validateFromToken(headers.authorization);
     client.data.user = user;
@@ -29,10 +31,14 @@ export class GroupGateway implements OnGatewayConnection {
 
   @SubscribeMessage('joinGrp')
   async joinGroup(@MessageBody() data: JoinGroupDto, @ConnectedSocket() client: Socket) {
+    const event = 'newGrpData';
     const userId: number = (client.data.user as Omit<User, "password">).id;
     const groupId: number = data.groupId;
     await this.groupService.joinGroup(userId, groupId);
-    const groupData = this.groupService.findAllGroupData(userId, groupId);
+    const groupData = await this.groupService.findAllGroupData(userId, groupId);
+    this.server.emit(event, {
+      group: groupData
+    });
     return {
       group: groupData
     }

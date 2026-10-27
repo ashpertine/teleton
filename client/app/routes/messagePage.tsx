@@ -50,42 +50,20 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { message, group } = loaderData;
   const { user } = useOutletContext<UserContext>();
 
-  const { socketMap: contextSocketMap } = useSocket();
-  const messageSocket = contextSocketMap!.get('messages')!;
-  const groupSocket = contextSocketMap!.get('group')!;
+  const messageSocket = useSocket('message');
+  const groupSocket = useSocket('group');
 
   function sendMsg() {
-    if (!messageValue.length) return;
+    if (!messageValue.length || !messageSocket) return;
     const tempMessageVal = messageValue;
     setMessageValue("");
-    messageSocket.emit("new", { messageValue: tempMessageVal, userId: user!.id, groupId: groupData!.meta.id }, (data: { newMessage: Message }) => {
-      const newMessageWithReads = {
-        message: data.newMessage,
-        reads: []
-      }
-      let messages = [...groupData!.messages]
-      messages.push(newMessageWithReads);
 
-      const newGroupData = {
-        ...groupData,
-        messages
-      } as GetGroupData;
-
-      setGroupData(newGroupData);
-    });
+    messageSocket.emit("new", { messageValue: tempMessageVal, userId: user!.id, groupId: groupData!.meta.id });
   }
 
   function acceptInvite() {
-    groupSocket.emit("joinGrp", { groupId: groupData!.meta.id }, (data: { group: GetGroupData }) => {
-      const users = data.group.users;
-      console.log(users);
-      const newGroupData = {
-        ...groupData,
-        users
-      } as GetGroupData;
-
-      setGroupData(newGroupData);
-    });
+    if(!groupSocket) return;
+    groupSocket.emit("joinGrp", { groupId: groupData!.meta.id }, (data: any) => console.log(data));
   }
 
   function getGroupState() {
@@ -113,7 +91,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
     return stateObj;
   }
-  
+
   useEffect(() => {
     if (message) {
       setError(message);
@@ -122,13 +100,45 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     }
 
     if (group) {
+      console.log("group has been set");
       setGroupData(group);
       setLoading(false);
     }
-  }, [loaderData]);
+  }, [loaderData.group, loaderData.message]);
+
 
   useEffect(() => {
     setGroupState(getGroupState());
+  }, [groupData]);
+
+  useEffect(() => {
+    if(!messageSocket || !groupSocket) return;
+    function onNewGrpData(data: { group:GetGroupData}) {
+      setGroupData(data.group);
+    }
+
+    function onNewMsgData(data: { newMessage: Message }) {
+      const newMessageWithReads = {
+        message: data.newMessage,
+        reads: []
+      }
+      let messages = [...groupData!.messages]
+      messages.push(newMessageWithReads);
+
+      const newGroupData = {
+        ...groupData,
+        messages
+      } as GetGroupData;
+
+      setGroupData(newGroupData);
+    }
+
+    groupSocket.on('newGrpData', onNewGrpData);
+    messageSocket.on('newMsgData', onNewMsgData);
+    return () => {
+      groupSocket.off('newGrpData', onNewGrpData);
+      messageSocket.off('newMsgData', onNewMsgData);
+    }
   }, [groupData]);
 
   if (loading) {
