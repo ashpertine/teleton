@@ -1,11 +1,10 @@
-import { BaseWsExceptionFilter, MessageBody, OnGatewayConnection, SubscribeMessage, WebSocketGateway, WebSocketServer, WsException } from "@nestjs/websockets";
-import { ArgumentsHost, HttpException, UseFilters } from "@nestjs/common";
+import { MessageBody, OnGatewayInit, SubscribeMessage, WebSocketGateway, WebSocketServer, WsException } from "@nestjs/websockets";
+import { UseFilters, UnauthorizedException } from "@nestjs/common";
 import { MessageService } from "./message.service.ts";
-import { AuthService } from "../auth/auth.service.ts";
 import { NewMessageDto } from "./message.dto.ts";
 import { HttpToWsExceptionFilter } from "../filters/httpToWs.ts";
-import { Socket } from "socket.io";
-
+import { Socket, Server } from "socket.io";
+import { AuthService } from "../auth/auth.service.ts";
 
 @UseFilters(new HttpToWsExceptionFilter)
 @WebSocketGateway({
@@ -14,21 +13,34 @@ import { Socket } from "socket.io";
     origin: "http://localhost:5173"
   }
 })
-export class MessageGateway implements OnGatewayConnection {
-  @WebSocketServer() server: Socket
-  constructor(private authService: AuthService, private messageService: MessageService) { }
 
-  async handleConnection(client: any, ...args: any[]) {
-    const headers = client.handshake.headers;
-    const user = await this.authService.validateFromToken(headers.authorization);
-    if (!user) client.disconnect();
+export class MessageGateway implements OnGatewayInit {
+  @WebSocketServer() server: Socket
+  private readonly events: Record<string, string>
+  constructor(private authService: AuthService, private messageService: MessageService) {
+    this.events = {
+      newMsgData: 'new_msg_data'
+    }
+  }
+
+  afterInit(server: Server) {
+    server.use(async (socket: Socket, next) => {
+      try {
+        const token = socket.handshake.headers.authorization;
+        const user = await this.authService.validateFromToken(token);
+        if (!user) throw new UnauthorizedException();
+        next();
+      } catch (error) {
+        next(error as Error);
+      }
+    })
   }
 
   @SubscribeMessage("new")
   async insertNewMessage(@MessageBody() data: NewMessageDto) {
     const { messageValue, userId, groupId } = data;
     const newMessage = await this.messageService.insertNewMessage(userId, groupId, messageValue);
-    this.server.emit('newMsgData', { newMessage });
+    this.server.emit(this.events.newMsgData!, { newMessage });
     return {
       newMessage
     }

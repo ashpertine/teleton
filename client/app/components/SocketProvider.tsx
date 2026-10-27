@@ -3,16 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import { SocketContext } from "~/context/socket-context";
 import { getToken } from "~/routes/routeGuards/common";
 import ErrorMessageBox from "./generic/ErrorMessageBox";
-
-const url = (() => {
-  const rawUrl = import.meta.env.VITE_SERVER_URL as string
-  return rawUrl.slice(-1) === '/' ? rawUrl.slice(0, -1) : rawUrl;
-})();
+import { SERVER_URL } from "../../global";
 
 function createSocketConnection(ns: string) {
   const token = getToken();
-  if(!token) throw new Error("A valid authorization token is required to create a socket connection.");
-  return io(`${url}/${ns}`, {
+  if (!token) throw new Error("A valid authorization token is required to create a socket connection.");
+  return io(`${SERVER_URL}/${ns}`, {
     autoConnect: false,
     extraHeaders: {
       "Authorization": `Bearer ${token}`
@@ -31,7 +27,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       ]);
 
       return map;
-    }catch(error) {
+    } catch (error) {
       setError((error as Error).message);
     }
   }, []);
@@ -41,7 +37,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       function handleConnect(ns: string) {
         return () => {
           console.log("Socket connected", socketMap!.get(ns)!.id);
-  
+
           setIsLoading(false);
         }
       }
@@ -49,7 +45,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       function handleDisconnect(ns: string) {
         return () => {
           console.log("Socket disconnected", socketMap!.get(ns)!.id);
-  
+
           setIsLoading(false);
         }
       }
@@ -69,7 +65,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       }
 
       Array.from(socketMap!.entries()).forEach(socketPair => {
-        const [ namespace, socket ] = socketPair;
+        const [namespace, socket] = socketPair;
         socket.on("exception", handleWsException);
         socket.on("connect", handleConnect(namespace));
         socket.on("disconnect", handleDisconnect(namespace));
@@ -80,12 +76,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
       return () => {
         Array.from(socketMap!.entries()).forEach(socketPair => {
-          const [ namespace, socket ] = socketPair;
+          const [namespace, socket] = socketPair;
           socket.off("exception", handleWsException);
           socket.off("connect", handleConnect(namespace));
           socket.off("disconnect", handleDisconnect(namespace));
           socket.off("connect_error", handleConnectError(namespace));
-          
+
           socket.disconnect();
         });
       };
@@ -100,8 +96,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     </div>
   }
 
-  if(error) {
-    return <ErrorMessageBox message={error}/>
+  if (error) {
+    return <ErrorMessageBox message={error} />
   }
 
   return <SocketContext.Provider value={{ socketMap, isLoading }}>

@@ -11,7 +11,6 @@ import { type GetGroupData, type Group, type Message } from "../../types/api";
 import { groupDataApi } from "~/api/group";
 import { AcceptChatPrompt } from "~/components/main/AcceptChatPrompt";
 
-// TODO: fix accepting invite causes undefined behavior
 type MessagePageLoaderProps = {
   message: string | null;
   group: GetGroupData | null;
@@ -62,12 +61,12 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   }
 
   function acceptInvite() {
-    if(!groupSocket) return;
+    if (!groupSocket) return;
     groupSocket.emit("joinGrp", { groupId: groupData!.meta.id }, (data: any) => console.log(data));
   }
 
   function getGroupState() {
-    if(!groupData) return null;
+    if (!groupData) return null;
 
     let stateObj = {} as GroupState;
     if (groupData.meta.is_dm) {
@@ -77,10 +76,10 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
         setError("Cannot find user for DM.");
         return null;
       }
-      
-      if(thisUser.role === "invited") {
+
+      if (thisUser.role === "invited") {
         stateObj.inputComp = "acceptPrompt";
-      }else {
+      } else {
         stateObj.inputComp = "msgBox";
       }
 
@@ -100,7 +99,6 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     }
 
     if (group) {
-      console.log("group has been set");
       setGroupData(group);
       setLoading(false);
     }
@@ -112,8 +110,8 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   }, [groupData]);
 
   useEffect(() => {
-    if(!messageSocket || !groupSocket) return;
-    function onNewGrpData(data: { group:GetGroupData}) {
+    if (!messageSocket || !groupSocket) return;
+    function onNewGrpData(data: { group: GetGroupData }) {
       setGroupData(data.group);
     }
 
@@ -133,11 +131,11 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       setGroupData(newGroupData);
     }
 
-    groupSocket.on('newGrpData', onNewGrpData);
-    messageSocket.on('newMsgData', onNewMsgData);
+    groupSocket.on('new_grp_data', onNewGrpData);
+    messageSocket.on('new_msg_data', onNewMsgData);
     return () => {
-      groupSocket.off('newGrpData', onNewGrpData);
-      messageSocket.off('newMsgData', onNewMsgData);
+      groupSocket.off('new_grp_data', onNewGrpData);
+      messageSocket.off('new_msg_data', onNewMsgData);
     }
   }, [groupData]);
 
@@ -167,8 +165,8 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
         <div className="self-center text-mist-300">{groupState!.infoMsg}</div>
       ) : null}
       {
-        groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={""} acceptFunc={acceptInvite} rejectFunc={() => {}}/> :
-        <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={sendMsg}  />
+        groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={""} acceptFunc={acceptInvite} rejectFunc={() => { }} /> :
+          <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={sendMsg} />
       }
     </div>
   );
