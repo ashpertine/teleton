@@ -28,16 +28,16 @@ function addClientRmMeta(room: string, clientId: string, joinFunc?: () => unknow
   roomMeta.set(room, [...clients, clientId]);
 }
 
-function removeClientRmMeta(clientId: string) {
-  const roomKeyValue = Array.from(roomMeta).find(([k, value]) => value.includes(clientId));
-  if (!roomKeyValue) return;
-  const [room, clients] = roomKeyValue;
-
-  if (!clients || !clients.includes(room)) return;
-  else {
-    const newClients = clients.filter((client) => client !== clientId);
-    newClients.length ? roomMeta.set(room, clients.filter((client) => client !== clientId)) : roomMeta.delete(room);
-  }
+function eraseClientRmMeta(clientId: string) {
+  const roomKeyValueArr = Array.from(roomMeta.entries()).filter(([k, value]) => value.includes(clientId));
+  if (!roomKeyValueArr.length) return;
+  roomKeyValueArr.forEach(([room, clients]) => {
+    if (!clients || !clients.includes(clientId)) return;
+    else {
+      const newClients = clients.filter((client) => client !== clientId);
+      newClients.length > 0 ? roomMeta.set(room, newClients) : roomMeta.delete(room);
+    }
+  });
 }
 
 @UseFilters(new HttpToWsExceptionFilter)
@@ -71,7 +71,8 @@ export class AppGateway implements OnGatewayInit, OnGatewayDisconnect {
   }
 
   handleDisconnect(client: Socket) {
-    removeClientRmMeta(client.id);
+    eraseClientRmMeta(client.id);
+    console.log(roomMeta);
   }
 
   @SubscribeMessage("group:active")
