@@ -22,8 +22,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   const socketMap = useMemo(() => {
     try {
       const map = new Map<string, Socket>([
-        ["group", createSocketConnection("group")],
-        ["message", createSocketConnection("message")]
+        ["main", createSocketConnection("")],
       ]);
 
       return map;

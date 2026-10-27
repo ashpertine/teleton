@@ -49,20 +49,19 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { message, group } = loaderData;
   const { user } = useOutletContext<UserContext>();
 
-  const messageSocket = useSocket('message');
-  const groupSocket = useSocket('group');
+  const mainSocket = useSocket('main');
 
   function sendMsg() {
-    if (!messageValue.length || !messageSocket) return;
+    if (!messageValue.length || !mainSocket) return;
     const tempMessageVal = messageValue;
     setMessageValue("");
 
-    messageSocket.emit("new", { messageValue: tempMessageVal, userId: user!.id, groupId: groupData!.meta.id });
+    mainSocket.emit("group:new_msg", { messageValue: tempMessageVal, userId: user!.id, groupId: groupData!.meta.id });
   }
 
   function acceptInvite() {
-    if (!groupSocket) return;
-    groupSocket.emit("joinGrp", { groupId: groupData!.meta.id }, (data: any) => console.log(data));
+    if (!mainSocket) return;
+    mainSocket.emit("group:accept_invite", { groupId: groupData!.meta.id }, (data: any) => console.log(data));
   }
 
   function getGroupState() {
@@ -110,7 +109,8 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   }, [groupData]);
 
   useEffect(() => {
-    if (!messageSocket || !groupSocket) return;
+    if (!mainSocket || !groupData) return;
+
     function onNewGrpData(data: { group: GetGroupData }) {
       setGroupData(data.group);
     }
@@ -131,11 +131,12 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       setGroupData(newGroupData);
     }
 
-    groupSocket.on('new_grp_data', onNewGrpData);
-    messageSocket.on('new_msg_data', onNewMsgData);
+    mainSocket.emit('group:active', { groupId: groupData.meta.id });
+    mainSocket.on('group:new_grp_data', onNewGrpData);
+    mainSocket.on('group:new_msg_data', onNewMsgData);
     return () => {
-      groupSocket.off('new_grp_data', onNewGrpData);
-      messageSocket.off('new_msg_data', onNewMsgData);
+      mainSocket.off('group:new_grp_data', onNewGrpData);
+      mainSocket.off('group:new_msg_data', onNewMsgData);
     }
   }, [groupData]);
 

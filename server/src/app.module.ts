@@ -5,6 +5,9 @@ import { AppController } from './app.controller.ts';
 import { AppService } from './app.service.ts';
 import { AuthModule } from './auth/auth.module.ts';
 import { GroupModule } from './group/group.module.ts';
+import { AppGateway } from './app.gateway.ts';
+import { MessageModule } from './message/message.module.ts';
+import { GroupAccessModule } from './group/group-access.module.ts';
 
 @Module({
   imports: [
@@ -13,9 +16,11 @@ import { GroupModule } from './group/group.module.ts';
       connection: process.env.DATABASE_URL!
     }),
     AuthModule,
-    GroupModule
+    GroupModule,
+    GroupAccessModule,
+    MessageModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, AppGateway],
 })
-export class AppModule {}
+export class AppModule { }

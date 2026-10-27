@@ -127,7 +127,7 @@ export class GroupService {
     return updated;
   }
 
-  async joinGroup(userId: number, groupId: number) {
+  async acceptGroupInvite(userId: number, groupId: number) {
     const groupUserRecord = await this.groupAccessService.findGroupUserByGroup(userId, groupId);
     if (!groupUserRecord || groupUserRecord.group_user.role !== "invited") throw new HttpException("You cannot accept the invitation.", HttpStatus.BAD_REQUEST);
 
