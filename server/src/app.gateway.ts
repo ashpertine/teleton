@@ -72,7 +72,6 @@ export class AppGateway implements OnGatewayInit, OnGatewayDisconnect {
 
   handleDisconnect(client: Socket) {
     eraseClientRmMeta(client.id);
-    console.log(roomMeta);
   }
 
   @SubscribeMessage("group:active")
