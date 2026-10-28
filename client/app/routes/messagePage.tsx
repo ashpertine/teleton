@@ -49,8 +49,6 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { message, group } = loaderData;
   const { user } = useOutletContext<UserContext>();
 
-  const screenMedium = useMemo(() => { console.log(windowSize); return windowSize >= 768 && windowSize < 1024 }, [windowSize]);
-
   const mainSocket = useSocket('main');
 
   function sendMsg() {
@@ -151,10 +149,8 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <div
-      className={`flex flex-col h-full gap-2 w-full`}
-    >
-      <div className={`${!screenMedium && sidebarExpanded ? "" : "md:px-20 lg:px-50"} min-w-30 flex-1 flex flex-col items-start gap-2 overflow-y-scroll scrollbar-thin scrollbar-thumb-mist-400`}>
+    <div className={`flex flex-col h-full gap-2 w-full`}>
+      <div className={`flex-1 flex flex-col items-start gap-2 overflow-y-scroll scrollbar-thumb-mist-600`}>
         {groupData!.messages.map((messageObj) => (
           <MessageBubble
             key={messageObj.message.id}
@@ -167,12 +163,10 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       {groupState && groupState.infoMsg ? (
         <div className="self-center text-mist-300">{groupState!.infoMsg}</div>
       ) : null}
-      <div className={`${!screenMedium && sidebarExpanded ? "" : "md:px-20 lg:px-50"}`}>
-        {
-          groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={""} acceptFunc={acceptInvite} rejectFunc={() => { }} /> :
-            <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={sendMsg} />
-        }
-      </div>
+      {
+        groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={""} acceptFunc={acceptInvite} rejectFunc={() => { }} /> :
+          <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={sendMsg} />
+      }
     </div>
   );
 }

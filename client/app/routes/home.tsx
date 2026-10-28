@@ -1,6 +1,6 @@
 import type { Route } from "./+types/home";
 import Sidebar from "~/components/sidebar/Sidebar";
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { RootContentSidebar } from "~/components/sidebar/RootContentSidebar";
 import { SidebarContext } from "~/context/sidebar-context";
 import { Outlet, useOutletContext } from "react-router";
@@ -23,6 +23,8 @@ export default function Home() {
     setWindowSize(window.innerWidth);
   }, []);
 
+  const screenMedium = useMemo(() => { console.log(windowSize); return windowSize >= 768 && windowSize < 1024 }, [windowSize]);
+
   useEffect(() => {
     window.addEventListener('resize', handleWindowResize);
     return () => {
@@ -35,9 +37,11 @@ export default function Home() {
     <SidebarContext.Provider value={{ sidebarExpanded, setSidebarExpanded, sidebarDisplay, setSidebarDisplay, windowSize, setWindowSize }}>
       <Sidebar children={sidebarDisplay} />
       <div className="w-full m-2 flex justify-center">
-        <SocketProvider>
-          <Outlet context={userContext} />
-        </SocketProvider>
+        <div className={`${!screenMedium && sidebarExpanded ? "" : "md:mx-20 lg:mx-50 xl:mx-70"} min-w-30 w-full`}>
+          <SocketProvider>
+            <Outlet context={userContext} />
+          </SocketProvider>
+        </div>
       </div>
     </SidebarContext.Provider>
   </div>
