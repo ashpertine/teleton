@@ -1,11 +1,10 @@
 import { MessageInputBox } from "~/components/main/MessageInputBox";
 import { MessageBubble } from "~/components/main/MessageBubble";
-import { useState, useContext, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router";
-import { SidebarContext } from "~/context/sidebar-context";
 import { useSocket } from "~/hooks/SocketHook";
 import type { Route } from "./+types/messagePage";
-import { getToken, type UserContext } from "./routeGuards/common";
+import { type UserContext } from "./routeGuards/common";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
 import { type GetGroupData, type Group, type Message } from "../../types/api";
 import { groupDataApi } from "~/api/group";
@@ -39,7 +38,6 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 }
 
 export default function MessagePage({ loaderData }: Route.ComponentProps) {
-  const { sidebarExpanded, windowSize } = useContext(SidebarContext);
   const [messageValue, setMessageValue] = useState("");
   const [groupData, setGroupData] = useState<GetGroupData | null>(null);
   const [groupState, setGroupState] = useState<GroupState | null>(null);
@@ -100,6 +98,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     if (group) {
       setGroupData(group);
       setLoading(false);
+      setError(null);
     }
   }, [loaderData.group, loaderData.message]);
 

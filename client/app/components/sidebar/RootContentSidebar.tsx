@@ -75,10 +75,6 @@ export function RootContentSidebar() {
     });
   }, [user])
 
-  useEffect(() => {
-    console.log(groups);
-  }, [groups]);
-
   if(error) return <ErrorMessageBox message={error.message}/>
 
   return <>
