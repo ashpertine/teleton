@@ -109,7 +109,6 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
   useEffect(() => {
     if (!mainSocket || !groupData) return;
-
     function onNewGrpData(data: { group: GetGroupData }) {
       setGroupData(data.group);
     }

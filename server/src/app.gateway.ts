@@ -14,31 +14,31 @@ function getRoomName(groupId: number) {
   return `group-${groupId}`;
 }
 
-const roomMeta = new Map<string, string[]>();
+// const roomMeta = new Map<string, string[]>();
 
-function addClientRmMeta(room: string, clientId: string, joinFunc?: () => unknown) {
-  const clients = roomMeta.get(room);
-  if (clients && clients.includes(clientId)) return;
-  if (!clients) {
-    roomMeta.set(room, [clientId]);
-    return;
-  }
+// function addClientRmMeta(room: string, clientId: string, joinFunc?: () => unknown) {
+//   const clients = roomMeta.get(room);
+//   if (clients && clients.includes(clientId)) return;
+//   joinFunc?.();
 
-  if (joinFunc) joinFunc();
-  roomMeta.set(room, [...clients, clientId]);
-}
+//   if (!clients) {
+//     roomMeta.set(room, [clientId]);
+//   }else {
+//     roomMeta.set(room, [...clients, clientId])
+//   };
+// }
 
-function eraseClientRmMeta(clientId: string) {
-  const roomKeyValueArr = Array.from(roomMeta.entries()).filter(([k, value]) => value.includes(clientId));
-  if (!roomKeyValueArr.length) return;
-  roomKeyValueArr.forEach(([room, clients]) => {
-    if (!clients || !clients.includes(clientId)) return;
-    else {
-      const newClients = clients.filter((client) => client !== clientId);
-      newClients.length > 0 ? roomMeta.set(room, newClients) : roomMeta.delete(room);
-    }
-  });
-}
+// function eraseClientRmMeta(clientId: string) {
+//   const roomKeyValueArr = Array.from(roomMeta.entries()).filter(([k, value]) => value.includes(clientId));
+//   if (!roomKeyValueArr.length) return;
+//   roomKeyValueArr.forEach(([room, clients]) => {
+//     if (!clients || !clients.includes(clientId)) return;
+//     else {
+//       const newClients = clients.filter((client) => client !== clientId);
+//       newClients.length > 0 ? roomMeta.set(room, newClients) : roomMeta.delete(room);
+//     }
+//   });
+// }
 
 @UseFilters(new HttpToWsExceptionFilter)
 @WebSocketGateway({
@@ -46,8 +46,8 @@ function eraseClientRmMeta(clientId: string) {
     origin: "http://localhost:5173"
   },
 })
-export class AppGateway implements OnGatewayInit, OnGatewayDisconnect {
-  @WebSocketServer() server: Socket;
+export class AppGateway implements OnGatewayInit {
+  @WebSocketServer() server: Server;
   private readonly events: Record<string, string>
   constructor(private authService: AuthService, private groupService: GroupService, private groupAccessService: GroupAccessService, private messageService: MessageService) {
     this.events = {
@@ -70,10 +70,6 @@ export class AppGateway implements OnGatewayInit, OnGatewayDisconnect {
     })
   }
 
-  handleDisconnect(client: Socket) {
-    eraseClientRmMeta(client.id);
-  }
-
   @SubscribeMessage("group:active")
   async joinLiveGroup(@MessageBody() data: JoinGroupDto, @ConnectedSocket() client: Socket) {
     const userId: number = (client.data.user as SafeUser).id;
@@ -83,7 +79,7 @@ export class AppGateway implements OnGatewayInit, OnGatewayDisconnect {
     if (!groupUser) throw new WsException("You cannot join this chat.");
 
     const room = getRoomName(groupId);
-    addClientRmMeta(room, client.id, () => client.join(room));
+    client.join(room);
     return {
       activeRoom: room
     }
