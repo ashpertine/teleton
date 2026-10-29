@@ -1,6 +1,6 @@
 import { MessageInputBox } from "~/components/main/MessageInputBox";
 import { MessageBubble } from "~/components/main/MessageBubble";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { replace, useOutletContext } from "react-router";
 import { useSocket } from "~/hooks/SocketHook";
 import type { Route } from "./+types/messagePage";
@@ -10,6 +10,8 @@ import { type GetGroupData, type Group, type Message, type ReadMessage } from ".
 import { groupDataApi } from "~/api/group";
 import { AcceptChatPrompt } from "~/components/main/AcceptChatPrompt";
 import { FetchError, type JsonError } from "~/api/jsonFetch";
+import { ScrollToBottom } from "~/components/generic/ScrollToBottom";
+import { HomepageMargin } from "~/components/HomepageMargin";
 
 type MessagePageLoaderProps = {
   message: string | null;
@@ -31,7 +33,7 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
       group
     } as MessagePageLoaderProps;
   } catch (error) {
-    if(error instanceof FetchError && error.statusCode === 404) {
+    if (error instanceof FetchError && error.statusCode === 404) {
       return replace('/');
     }
 
@@ -43,23 +45,40 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 }
 
 export default function MessagePage({ loaderData }: Route.ComponentProps) {
+  const { message, group } = loaderData;
+
   const [messageValue, setMessageValue] = useState("");
   const [groupData, setGroupData] = useState<GetGroupData | null>(null);
   const [groupState, setGroupState] = useState<GroupState | null>(null);
 
+  const [atBottom, setAtBottom] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const { message, group } = loaderData;
   const { user } = useOutletContext<UserContext>();
 
+  const mainDiv = useRef<HTMLDivElement | null>(null);
+
   const mainSocket = useSocket('main');
+
+  const checkIsBottom = useCallback(() => {
+    if (mainDiv.current) {
+      setAtBottom(mainDiv.current && mainDiv.current.scrollTop === (mainDiv.current.scrollHeight - mainDiv.current.offsetHeight));
+    }
+  }, [mainDiv.current]);
+
+  function scrollToBottom() {
+    if (mainDiv.current)
+      mainDiv.current.scrollTop = mainDiv.current.scrollHeight;
+  }
 
   function sendMsg() {
     if (!messageValue.length || !mainSocket || !user) return;
     const tempMessageVal = messageValue;
     setMessageValue("");
 
-    mainSocket.emit("group:new_msg", { messageValue: tempMessageVal, userId: user.id, groupId: groupData!.meta.id });
+    mainSocket.emit("group:new_msg", { messageValue: tempMessageVal, userId: user.id, groupId: groupData!.meta.id }, () => {
+      scrollToBottom();
+    });
   }
 
   function acceptInvite() {
@@ -94,6 +113,13 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   }
 
   useEffect(() => {
+    mainDiv.current?.addEventListener('scroll', checkIsBottom);
+    return () => {
+      mainDiv.current?.removeEventListener('scroll', checkIsBottom);
+    }
+  }, [checkIsBottom])
+
+  useEffect(() => {
     if (message) {
       setError(message);
       setLoading(false);
@@ -122,7 +148,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       setGroupData(prev => {
         let messages = [...prev!.messages];
         messages.push(data);
-  
+
         const newGroupData = {
           ...groupData,
           messages
@@ -149,24 +175,30 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <div className={`flex flex-col h-full gap-2 w-full`}>
-      <div className={`flex-1 flex flex-col items-start gap-2 overflow-y-scroll scrollbar-thumb-mist-600`}>
-        {groupData!.messages.map((messageObj) => (
-          <MessageBubble
-            key={messageObj.message.id}
-            text={messageObj.message.content}
-            isOwner={messageObj.message.userId === user!.id}
-            datetime={messageObj.message.editedAt}
-          />
-        ))}
+    <HomepageMargin divRef={mainDiv} addOverflow={true}>
+      <div className="flex flex-col h-full gap-2 w-full">
+        <div className="flex-1 flex flex-col items-start gap-2">
+          {groupData!.messages.map((messageObj) => (
+            <MessageBubble
+              key={messageObj.message.id}
+              text={messageObj.message.content}
+              isOwner={messageObj.message.userId === user!.id}
+              datetime={messageObj.message.editedAt}
+            />
+          ))}
+        </div>
+        {groupState && groupState.infoMsg ? (
+          <div className="self-center text-mist-300">{groupState!.infoMsg}</div>
+        ) : null}
+        <div className="sticky bottom-0 w-full">
+          {!atBottom ? <div className="absolute bottom-full flex w-full justify-center">
+            <ScrollToBottom scroll={scrollToBottom} />
+          </div> : null
+          }
+          {groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={""} acceptFunc={acceptInvite} rejectFunc={() => { }} /> :
+            <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={sendMsg} />}
+        </div>
       </div>
-      {groupState && groupState.infoMsg ? (
-        <div className="self-center text-mist-300">{groupState!.infoMsg}</div>
-      ) : null}
-      {
-        groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={""} acceptFunc={acceptInvite} rejectFunc={() => { }} /> :
-          <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={sendMsg} />
-      }
-    </div>
+    </HomepageMargin>
   );
 }

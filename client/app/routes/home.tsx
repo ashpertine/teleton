@@ -6,6 +6,7 @@ import { SidebarContext } from "~/context/sidebar-context";
 import { Outlet, useOutletContext } from "react-router";
 import { type UserContext } from "./routeGuards/common";
 import { SocketProvider } from "~/components/SocketProvider";
+import { ScrollToBottom } from "~/components/generic/ScrollToBottom";
 export function meta({ }: Route.MetaArgs) {
   return [
     { title: "Teleton" },
@@ -23,8 +24,6 @@ export default function Home() {
     setWindowSize(window.innerWidth);
   }, []);
 
-  const screenMedium = useMemo(() => windowSize >= 768 && windowSize < 1024, [windowSize]);
-
   useEffect(() => {
     window.addEventListener('resize', handleWindowResize);
     return () => {
@@ -37,11 +36,9 @@ export default function Home() {
     <SidebarContext.Provider value={{ sidebarExpanded, setSidebarExpanded, sidebarDisplay, setSidebarDisplay, windowSize, setWindowSize, user: userContext.user }}>
       <Sidebar children={sidebarDisplay} />
       <div className="w-full m-2 flex justify-center">
-        <div className={`${!screenMedium && sidebarExpanded ? "" : "md:mx-20 lg:mx-50 xl:mx-70"} min-w-30 w-full`}>
-          <SocketProvider>
-            <Outlet context={userContext} />
-          </SocketProvider>
-        </div>
+        <SocketProvider>
+          <Outlet context={userContext} />
+        </SocketProvider>
       </div>
     </SidebarContext.Provider>
   </div>
