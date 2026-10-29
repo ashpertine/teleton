@@ -1,8 +1,16 @@
 import { logout } from "~/routes/routeGuards/common";
 
-export class UnauthorizedError extends Error {
-  constructor(message: string) {
+export class FetchError extends Error {
+  statusCode;
+  constructor(message: string, statusCode: number) {
     super(message);
+    this.statusCode = statusCode;
+  }
+}
+
+export class UnauthorizedError extends FetchError {
+  constructor(message: string) {
+    super(message, 401);
   }
 }
 
@@ -11,7 +19,7 @@ type Result<T> = {
   error?: JsonError | null
 }
 
-type JsonError = {
+export type JsonError = {
   statusCode: number,
   message: string | null
 }
@@ -45,5 +53,5 @@ export async function jsonFetch<T>(method: string, url: string, body: Record<str
 }
 
 export function handleFetchError<T>(result: Result<T>) {
-  if(!result.data && result.error) throw new Error(result.error.message ?? "Error occured.");
+  if(!result.data && result.error) throw new FetchError(result.error.message ?? "Error occured.", result.error.statusCode);
 }

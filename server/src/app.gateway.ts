@@ -40,6 +40,8 @@ function getRoomName(groupId: number) {
 //   });
 // }
 
+// TODO: expired Jwt tokens should disconnect the client
+
 @UseFilters(new HttpToWsExceptionFilter)
 @WebSocketGateway({
   cors: {
@@ -100,12 +102,16 @@ export class AppGateway implements OnGatewayInit {
   }
 
   @SubscribeMessage("group:new_msg")
-  async insertNewMessage(@MessageBody() data: NewMessageDto) {
-    const { messageValue, userId, groupId } = data;
+  async insertNewMessage(@MessageBody() data: NewMessageDto, @ConnectedSocket() client: Socket) {
+    const userId: number = (client.data.user as SafeUser).id;
+    const { messageValue, groupId } = data;
+    if(!client.rooms.has(getRoomName(groupId))) return;
+    
     const newMessage = await this.messageService.insertNewMessage(userId, groupId, messageValue);
-    this.server.to(getRoomName(groupId)).emit(this.events.newMsgData!, { newMessage });
+    this.server.to(getRoomName(groupId)).emit(this.events.newMsgData!, { message: newMessage, reads: [] });
     return {
-      newMessage
+      message: newMessage,
+      reads: []
     }
   }
 }

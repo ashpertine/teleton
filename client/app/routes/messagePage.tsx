@@ -1,14 +1,15 @@
 import { MessageInputBox } from "~/components/main/MessageInputBox";
 import { MessageBubble } from "~/components/main/MessageBubble";
 import { useState, useEffect } from "react";
-import { useOutletContext } from "react-router";
+import { replace, useOutletContext } from "react-router";
 import { useSocket } from "~/hooks/SocketHook";
 import type { Route } from "./+types/messagePage";
 import { type UserContext } from "./routeGuards/common";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
-import { type GetGroupData, type Group, type Message } from "../../types/api";
+import { type GetGroupData, type Group, type Message, type ReadMessage } from "../../types/api";
 import { groupDataApi } from "~/api/group";
 import { AcceptChatPrompt } from "~/components/main/AcceptChatPrompt";
+import { FetchError, type JsonError } from "~/api/jsonFetch";
 
 type MessagePageLoaderProps = {
   message: string | null;
@@ -30,6 +31,10 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
       group
     } as MessagePageLoaderProps;
   } catch (error) {
+    if(error instanceof FetchError && error.statusCode === 404) {
+      return replace('/');
+    }
+
     return {
       message: (error as Error).message,
       group: null,
@@ -50,11 +55,11 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const mainSocket = useSocket('main');
 
   function sendMsg() {
-    if (!messageValue.length || !mainSocket) return;
+    if (!messageValue.length || !mainSocket || !user) return;
     const tempMessageVal = messageValue;
     setMessageValue("");
 
-    mainSocket.emit("group:new_msg", { messageValue: tempMessageVal, userId: user!.id, groupId: groupData!.meta.id });
+    mainSocket.emit("group:new_msg", { messageValue: tempMessageVal, userId: user.id, groupId: groupData!.meta.id });
   }
 
   function acceptInvite() {
@@ -110,23 +115,20 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   useEffect(() => {
     if (!mainSocket || !groupData) return;
     function onNewGrpData(data: { group: GetGroupData }) {
-      setGroupData(data.group);
+      setGroupData(() => data.group);
     }
 
-    function onNewMsgData(data: { newMessage: Message }) {
-      const newMessageWithReads = {
-        message: data.newMessage,
-        reads: []
-      }
-      let messages = [...groupData!.messages]
-      messages.push(newMessageWithReads);
-
-      const newGroupData = {
-        ...groupData,
-        messages
-      } as GetGroupData;
-
-      setGroupData(newGroupData);
+    function onNewMsgData(data: { message: Message, reads: ReadMessage[] }) {
+      setGroupData(prev => {
+        let messages = [...prev!.messages];
+        messages.push(data);
+  
+        const newGroupData = {
+          ...groupData,
+          messages
+        } as GetGroupData;
+        return newGroupData;
+      });
     }
 
     mainSocket.emit('group:active', { groupId: groupData.meta.id });
