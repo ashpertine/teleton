@@ -23,7 +23,7 @@ export default function Home() {
     setWindowSize(window.innerWidth);
   }, []);
 
-  const screenMedium = useMemo(() => { console.log(windowSize); return windowSize >= 768 && windowSize < 1024 }, [windowSize]);
+  const screenMedium = useMemo(() => windowSize >= 768 && windowSize < 1024, [windowSize]);
 
   useEffect(() => {
     window.addEventListener('resize', handleWindowResize);
@@ -34,7 +34,7 @@ export default function Home() {
 
 
   return <div className="bg-mist-900 h-screen text-mist-100 flex">
-    <SidebarContext.Provider value={{ sidebarExpanded, setSidebarExpanded, sidebarDisplay, setSidebarDisplay, windowSize, setWindowSize }}>
+    <SidebarContext.Provider value={{ sidebarExpanded, setSidebarExpanded, sidebarDisplay, setSidebarDisplay, windowSize, setWindowSize, user: userContext.user }}>
       <Sidebar children={sidebarDisplay} />
       <div className="w-full m-2 flex justify-center">
         <div className={`${!screenMedium && sidebarExpanded ? "" : "md:mx-20 lg:mx-50 xl:mx-70"} min-w-30 w-full`}>

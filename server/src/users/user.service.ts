@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { user, type User, type NewUser } from '../db/schema.ts';
-import { eq, ne, and, ilike, Update } from 'drizzle-orm';
-import { GroupAccessService } from '../group/group-access.service.ts';
+import { user, type User, type NewUser, SafeUser } from '../db/schema.ts';
+import { eq, ne, and, ilike } from 'drizzle-orm';
 
 type UpdateUser = {
   password?: string,
@@ -18,18 +17,18 @@ export class UserService {
     private readonly db: NodePgDatabase
   ) { }
 
-  findAll(): Promise<Omit<User, "password">[]> {
-    return this.db.select({ id: user.id, username: user.username, about: user.about, createdAt: user.createdAt }).from(user);
+  async findAll(): Promise<SafeUser[]> {
+    return await this.db.select({ id: user.id, username: user.username, about: user.about, createdAt: user.createdAt }).from(user);
   }
 
-  findAllExcept(userId: number, searchUsername: string): Promise<Omit<User, "password">[]> {
+  async findAllExcept(userId: number, searchUsername: string): Promise<SafeUser[]> {
     const conditions = [ne(user.id, userId)];
 
     if (searchUsername !== "") {
       conditions.push(ilike(user.username, `%${searchUsername}%`));
     }
 
-    return this.db
+    return await this.db
       .select({
         id: user.id,
         username: user.username,
@@ -40,11 +39,11 @@ export class UserService {
       .where(and(...conditions));
   }
 
-  async findUser(userId: number): Promise<Omit<User, "password"> | null> {
+  async findUser(userId: number): Promise<SafeUser | null> {
     return (await this.db.select({ id: user.id, username: user.username, about: user.about, createdAt: user.createdAt }).from(user).where(eq(user.id, userId)).limit(1))[0] ?? null;
   }
 
-  async findUserByName(username: string): Promise<Omit<User, "password"> | null> {
+  async findUserByName(username: string): Promise<SafeUser | null> {
     const [userRes] = await this.db.select({ id: user.id, username: user.username, about: user.about, createdAt: user.createdAt }).from(user).where(eq(user.username, username)).limit(1);
     return userRes ?? null;
   }

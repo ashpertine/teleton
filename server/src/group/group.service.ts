@@ -1,9 +1,9 @@
 import { HttpException, HttpStatus, Injectable, InternalServerErrorException } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { group, Group, groupUser, user, NewGroup, GroupUser, Message } from "../db/schema.ts";
+import { group, Group, groupUser, user, NewGroup, GroupUser, Message, User, SafeUser } from "../db/schema.ts";
 import type { GetGroupData } from "../types/custom.js";
-import { eq, and, getColumns } from "drizzle-orm";
+import { eq, and, getColumns, inArray, not, isNotNull } from "drizzle-orm";
 import { UserService } from "../users/user.service.ts";
 import { DatabaseError } from "pg";
 import { type MessageResult, MessageService } from "../message/message.service.ts";
@@ -17,7 +17,7 @@ export class GroupService {
     private userService: UserService,
     private messageService: MessageService,
     private groupAccessService: GroupAccessService
-  ) { }
+  ) {}
 
   async findGroupWithAuthorize(userId: number, groupId: number) {
     const { group } = await this.groupAccessService.handleGroupAccess(userId, groupId);
@@ -35,8 +35,26 @@ export class GroupService {
     } as GetGroupData
   }
 
-  async findGroupsByUser(userId: number): Promise<Group[]> {
-    return await this.db.select(getColumns(group)).from(group).innerJoin(groupUser, eq(group.id, groupUser.groupId)).where(eq(groupUser.userId, userId));
+  async findGroupsByUser(userId: number): Promise<{ group: Group, withUser: SafeUser | null }[]> {
+    const groups =  await this.db.select(getColumns(group)).from(group).innerJoin(groupUser, eq(group.id, groupUser.groupId)).where(eq(groupUser.userId, userId));
+    const dmGroups = groups.filter(grp => grp.is_dm === true).map(grp => grp.id);
+    if(dmGroups.length > 0) {
+      const { password, ...safeUserColumns } = getColumns(user);
+      const otherUsers = (await this.db.select({...getColumns(groupUser), safeUserColumns}).from(groupUser).leftJoin(user, eq(user.id, groupUser.userId))
+        .where(and(inArray(groupUser.groupId, dmGroups), not(eq(user.id, userId)))));
+
+      return groups.map(grp => {
+        if(!grp.is_dm) return { group: grp, withUser: null };
+
+        const otherUser = otherUsers.find(x => x.groupId === grp.id)
+        return {
+          group: grp,
+          withUser: otherUser ? otherUser.safeUserColumns : null as SafeUser | null
+        }
+      })
+    }
+
+    return groups.map(grp => { return { group: grp, withUser: null }});
   }
 
   async insertDm(fromUserId: number, toUserId: number, inviteMsg: string | null) {
@@ -53,7 +71,7 @@ export class GroupService {
         }
 
         await tx.insert(groupUser).values([
-          { groupId: created.id, userId: fromUserId, role: "admin" },
+          { groupId: created.id, userId: fromUserId, role: "admin", joined_at: new Date() },
           { groupId: created.id, userId: toUserId, role: "invited" }
         ]);
 

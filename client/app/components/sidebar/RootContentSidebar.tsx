@@ -1,7 +1,11 @@
 import { useState, useEffect, useContext } from "react";
-import { MessageSquarePlus, MessagesSquare, type LucideIcon, Icon } from "lucide-react";
+import { MessageSquarePlus, MessagesSquare, type LucideIcon, Icon, Divide } from "lucide-react";
 import UserSearchSideBar from "./UserSearchSidebar";
 import { SidebarContext } from "../../context/sidebar-context";
+import { getMyGroups } from "~/api/group";
+import type { Group, User } from "../../../types/api";
+import ErrorMessageBox from "../generic/ErrorMessageBox";
+import { NavLink } from "react-router";
 
 function SelectionButton({ icon: Icon, text, onClickFunc }: { icon: LucideIcon, text: string, onClickFunc: (event: React.MouseEvent, ...other: unknown[]) => void }) {
   return <button type="button" 
@@ -16,15 +20,79 @@ function SelectionButton({ icon: Icon, text, onClickFunc }: { icon: LucideIcon, 
   </button>
 }
 
+const avatarColors = [
+  "bg-sky-600",
+  "bg-emerald-600",
+  "bg-violet-600",
+  "bg-rose-600",
+  "bg-amber-600",
+  "bg-teal-600",
+];
+
+
+function DMListItem({ data }: { data: {group: Group, withUser: User } }) {
+  const avatarColor = avatarColors[data.withUser.id % avatarColors.length];
+  const { setSidebarExpanded, windowSize } = useContext(SidebarContext);
+  const joined = new Date(data.withUser.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+
+  function hideSidebar () {
+    if(windowSize < 1024) {
+      setSidebarExpanded(false);
+    }
+  }
+
+  return <li>
+    <NavLink onClick={() => hideSidebar()} to={`/dm/new?user=${data.withUser.id}`} className="w-full flex items-center gap-3 p-2 rounded-xl text-left cursor-pointer transition-colors hover:bg-mist-700 focus-visible:bg-mist-700 focus-visible:outline-1 focus-visible:outline-mist-500">
+      <div className={`${avatarColor} size-11 shrink-0 rounded-full flex items-center justify-center text-lg font-semibold text-white select-none`}>
+        {data.withUser.username.charAt(0).toUpperCase()}
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="font-medium text-mist-100 truncate">{data.withUser.username}</span>
+        </div>
+        <p className="text-sm text-mist-400 truncate">
+          Click to message
+        </p>
+      </div>
+    </NavLink>
+  </li>
+}
+
 export function RootContentSidebar() {
-  const { sidebarDisplay, setSidebarDisplay } = useContext(SidebarContext);
+  const { sidebarDisplay, setSidebarDisplay, user } = useContext(SidebarContext);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+  const [groups, setGroups] = useState<{group: Group, withUser: User}[]>([]);
+
+  useEffect(() => {
+    if(!user) return;
+    getMyGroups(user.id).then(grps => {
+      setGroups(grps);
+    }).catch(error => {
+      setError(error as Error);
+    }).finally(() => {
+      setLoading(false);
+    });
+  }, [user])
+
+  useEffect(() => {
+    console.log(groups);
+  }, [groups]);
+
+  if(error) return <ErrorMessageBox message={error.message}/>
+
   return <>
     <h1 className="text-4xl select-none mb-2 mt-8 text-mist-200">Home</h1>
     <div className="flex flex-col gap-2 overflow-y-auto">
       <div className="flex flex-wrap gap-2 lg:flex-col overflow-hidden">
         <SelectionButton icon={MessageSquarePlus} text="New Direct Message" onClickFunc={(event) => { setSidebarDisplay(<UserSearchSideBar />) }} />
-        <SelectionButton icon={MessagesSquare} text="New Group" onClickFunc={(event) => { return; }} />
+        <SelectionButton icon={MessagesSquare} text="New Group" onClickFunc={(event) => {}} />
       </div>
+      {loading ? <div>Loading</div> : (groups.length > 0 ? groups.map(grp => 
+      <div key={`group-item-${grp.group.id}`}>
+        {grp.group.is_dm ? <DMListItem data={grp} /> : <></>}
+      </div>) 
+      : <div>You don't have any conversations right now.</div>)}
     </div>
   </>
 }

@@ -3,15 +3,14 @@ import { UserService } from '../users/user.service.ts';
 import { JwtService } from '@nestjs/jwt';
 import jwt from 'jsonwebtoken'
 import bcrypt from "bcryptjs";
-import { NewUser, User } from '../db/schema.ts';
+import { SafeUser, User } from '../db/schema.ts';
 import { jwtConstants } from './jwt.constants.ts';
-import { JwtPayload } from './jwt.strategy.ts';
 
 @Injectable()
 export class AuthService {
   constructor(private userService: UserService, private jwtService: JwtService) { }
 
-  async validateFromToken(token?: string): Promise<Omit<User, "password"> | null> {
+  async validateFromToken(token?: string): Promise<SafeUser | null> {
     if (!token) throw new UnauthorizedException();
     const split = token.split(' ')
     const tokenExtracted = split.length > 1 ? split[1]! : token;
@@ -39,7 +38,7 @@ export class AuthService {
     };
   }
 
-  async signupUser(username: string, password: string): Promise<Omit<NewUser, "password">> {
+  async signupUser(username: string, password: string): Promise<SafeUser> {
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(password, salt);
     const newUser = await this.userService.insertUser({ username, password: passwordHash });

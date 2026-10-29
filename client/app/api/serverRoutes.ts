@@ -10,6 +10,7 @@ export const serverRoutes = {
   },
   group: {
     base: "/api/group",
+    myGroups: "/api/group/myGroups",
     new: {
       dmChat: "/api/group/new/dmChat",
       grpChat: "/api/group/new/grpChat"

@@ -6,7 +6,7 @@ import { NewMessageDto } from "./message/message.dto.ts";
 import { JoinGroupDto } from "./group/group.dto.ts";
 import { GroupService } from "./group/group.service.ts";
 import { Socket, Server } from "socket.io";
-import { User } from "./db/schema.ts";
+import { SafeUser, User } from "./db/schema.ts";
 import { MessageService } from "./message/message.service.ts";
 import { GroupAccessService } from "./group/group-access.service.ts";
 
@@ -76,7 +76,7 @@ export class AppGateway implements OnGatewayInit, OnGatewayDisconnect {
 
   @SubscribeMessage("group:active")
   async joinLiveGroup(@MessageBody() data: JoinGroupDto, @ConnectedSocket() client: Socket) {
-    const userId: number = (client.data.user as Omit<User, "password">).id;
+    const userId: number = (client.data.user as SafeUser).id;
     const groupId: number = data.groupId;
 
     const groupUser = await this.groupAccessService.findGroupUserByGroup(userId, groupId);
@@ -91,7 +91,7 @@ export class AppGateway implements OnGatewayInit, OnGatewayDisconnect {
 
   @SubscribeMessage("group:accept_invite")
   async acceptInvite(@MessageBody() data: JoinGroupDto, @ConnectedSocket() client: Socket) {
-    const userId: number = (client.data.user as Omit<User, "password">).id;
+    const userId: number = (client.data.user as SafeUser).id;
     const groupId: number = data.groupId;
     await this.groupService.acceptGroupInvite(userId, groupId);
     const groupData = await this.groupService.findAllGroupData(userId, groupId);

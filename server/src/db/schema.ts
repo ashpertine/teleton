@@ -13,6 +13,7 @@ export const user = pgTable("user", {
 });
 
 export type User = typeof user.$inferSelect;
+export type SafeUser = Omit<User, "password">
 export type NewUser = typeof user.$inferInsert;
 
 export const userSocial = pgTable("user_social", {

@@ -1,4 +1,5 @@
 import { createContext } from "react";
+import type { User } from "../../types/api";
 
 export const SidebarContext = createContext<{
   sidebarExpanded: boolean,
@@ -6,12 +7,14 @@ export const SidebarContext = createContext<{
   sidebarDisplay: React.ReactNode,
   setSidebarDisplay: React.Dispatch<React.ReactNode>,
   windowSize: number,
-  setWindowSize: React.Dispatch<React.SetStateAction<number>>
+  setWindowSize: React.Dispatch<React.SetStateAction<number>>,
+  user: User | null
 }>({
   sidebarExpanded: true,
   setSidebarExpanded: () => { },
   sidebarDisplay: null,
   setSidebarDisplay: () => { },
   windowSize: 0,
-  setWindowSize: () => { }
+  setWindowSize: () => { },
+  user: null
 });
