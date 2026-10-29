@@ -177,7 +177,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   return (
     <HomepageMargin divRef={mainDiv} addOverflow={true}>
       <div className="flex flex-col h-full gap-2 w-full">
-        <div className="flex-1 flex flex-col items-start gap-2">
+        <div className="flex-1 flex flex-col items-start gap-2 min-w-70">
           {groupData!.messages.map((messageObj) => (
             <MessageBubble
               key={messageObj.message.id}
