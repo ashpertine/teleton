@@ -11,13 +11,14 @@ const formatterNoTime = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
 });
 
-export default function formatDate(datetime: string | number, hideTime: boolean = false) {
+export default function formatDate(datetime: string | number, hideTime: boolean = false, hideDate: boolean = false) {
   const date = new Date(datetime);
   if(Number.isNaN(date.getTime())) {
     return ""
-  }else if(hideTime) {
-    return formatterNoTime.format(date);
-  }else {
-    return formatter.format(date);
   }
+  
+  if(hideTime && hideDate) return ""
+  else if(hideTime) return formatterNoTime.format(date);
+  else if(hideDate) return formatterNoDate.format(date);
+  else return formatter.format(date);
 }
