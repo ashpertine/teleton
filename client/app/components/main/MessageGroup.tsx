@@ -1,0 +1,26 @@
+import { useOutlet, useOutletContext } from "react-router";
+import type { MessageWithRead } from "../../../types/api";
+import type { UserContext } from "~/routes/routeGuards/common";
+import { MessageBubble } from "./MessageBubble";
+import formatDate from "../helpers/formatDate";
+
+export function MessageGroup({ messages, dateNum }: { messages: MessageWithRead[], dateNum: string }) {
+  const { user } = useOutletContext<UserContext>();
+  return <div>
+    <div className="text-center my-2 sticky top-5">
+      <div>
+        <span className="bg-mist-950 text-mist-300 border border-mist-700 shadow-sm p-2 rounded-full">{formatDate(Number(dateNum), true)}</span>
+      </div>
+    </div>
+    <div className="flex flex-col items-start gap-2">
+      {messages.map((messageObj) => (
+        <MessageBubble
+          key={messageObj.message.id}
+          text={messageObj.message.content}
+          isOwner={messageObj.message.userId === user!.id}
+          datetime={messageObj.message.editedAt}
+        />
+      ))}
+    </div>
+  </div>
+ }

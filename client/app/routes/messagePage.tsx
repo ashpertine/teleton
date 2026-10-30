@@ -6,13 +6,14 @@ import { useSocket } from "~/hooks/SocketHook";
 import type { Route } from "./+types/messagePage";
 import { type UserContext } from "./routeGuards/common";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
-import { type GetGroupData, type Message, type ReadMessage } from "../../types/api";
+import { type DateGroupedMessages, type GetGroupData, type Message, type ReadMessage } from "../../types/api";
 import { groupDataApi } from "~/api/group";
 import { AcceptChatPrompt } from "~/components/main/AcceptChatPrompt";
 import { FetchError } from "~/api/jsonFetch";
 import { ScrollToBottom } from "~/components/generic/ScrollToBottom";
 import { HomepageMargin } from "~/components/HomepageMargin";
 import { useScrollToBottom } from "~/hooks/useScrollToBottom";
+import { MessageGroup } from "~/components/main/MessageGroup";
 
 type MessagePageLoaderProps = {
   message: string | null;
@@ -117,7 +118,12 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   // Scroll to the bottom when receiving new data
   useEffect(() => {
     if(groupData) {
-      const lastMsgByMe = groupData.messages[groupData.messages.length -1].message.userId == user!.id
+      const latestDateNum = Math.max(...Object.keys(groupData.messages).map(k => Number(k)));
+      const latestDateMessages = groupData.messages[latestDateNum]
+      if(latestDateMessages.length === 0) return;
+
+      const lastMsgByMe = latestDateMessages[latestDateMessages.length -1].message.userId === user?.id;
+
       if(lastMsgByMe || atBottom) {
         scrollToBottom();
       }
@@ -131,6 +137,10 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
   // Enter room
   useEffect(() => {
+    activeInChat.current = false;
+  }, [loaderData]);
+
+  useEffect(() => {
     if (activeInChat.current || (!mainSocket || !groupData)) return;
     mainSocket.emit('group:active', { groupId: groupData.meta.id });
     activeInChat.current = true;
@@ -143,11 +153,13 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       setGroupData(() => data.group);
     }
 
-    function onNewMsgData(data: { message: Message, reads: ReadMessage[] }) {
+    function onNewMsgData(data: { newMessage: Message, messagesFromSameDayObj: DateGroupedMessages }) {
       setGroupData(prev => {
-        let messages = [...prev!.messages];
-        messages.push(data);
-
+        let messages = prev!.messages;
+        messages = {
+          ...messages,
+          ...data.messagesFromSameDayObj
+        }
         const newGroupData = {
           ...groupData,
           messages
@@ -175,14 +187,9 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   return (
     <HomepageMargin divRef={mainDiv} addOverflow={true}>
       <div className="flex flex-col h-full gap-2 w-full">
-        <div className="flex-1 flex flex-col items-start gap-2 min-w-70">
-          {groupData!.messages.map((messageObj) => (
-            <MessageBubble
-              key={messageObj.message.id}
-              text={messageObj.message.content}
-              isOwner={messageObj.message.userId === user!.id}
-              datetime={messageObj.message.editedAt}
-            />
+        <div className="flex-1 flex flex-col gap-2 min-w-70 ">
+          {Object.keys(groupData!.messages).map((dateNum: string) => (
+            <MessageGroup key={`message-group-${dateNum}`} messages={groupData!.messages[Number(dateNum)]} dateNum={dateNum}/>
           ))}
         </div>
         <div className="sticky bottom-0 w-full">

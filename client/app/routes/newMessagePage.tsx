@@ -1,9 +1,6 @@
 import { useState, useEffect } from "react";
 import { type Route } from "./+types/newMessagePage";
-import { jsonFetch } from "~/api/jsonFetch";
-import { serverRoutes } from "~/api/serverRoutes";
 import { MessageInputBox } from "~/components/main/MessageInputBox";
-import { getToken } from "./routeGuards/common";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
 import type { User } from "../../types/api";
 import { replace, useNavigate } from "react-router";

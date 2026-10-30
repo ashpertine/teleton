@@ -16,7 +16,7 @@ function MessageContent({ text, isOwner, datetime }: MessageBubbleProps) {
 }
 
 export function MessageBubble({ text, isOwner, datetime }: MessageBubbleProps) {
-  const baseStyle = "inline-block p-2.5 rounded-[20px] text-sm max-w-60 xl:text-base max-w-70 lg:max-w-100";
+  const baseStyle = "inline-block p-2.5 rounded-[20px] text-sm max-w-45 xl:text-base md:max-w-70 lg:max-w-100 xl:max-w-120";
   return <div className={`${baseStyle} ${isOwner ? "bg-emerald-600 self-end" : "bg-mist-500"}`}>
     <MessageContent text={text} isOwner={isOwner} datetime={formatDate(datetime)} />
   </div>

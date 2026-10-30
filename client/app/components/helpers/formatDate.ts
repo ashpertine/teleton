@@ -1,9 +1,23 @@
 const formatter = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
+  timeStyle: "short"
+})
+
+const formatterNoDate = new Intl.DateTimeFormat(undefined, {
   timeStyle: "short",
 });
 
-export default function formatDate(datetimeStr: string) {
-  const date = new Date(datetimeStr);
-  return Number.isNaN(date.getTime()) ? "" : formatter.format(date);
+const formatterNoTime = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+});
+
+export default function formatDate(datetime: string | number, hideTime: boolean = false) {
+  const date = new Date(datetime);
+  if(Number.isNaN(date.getTime())) {
+    return ""
+  }else if(hideTime) {
+    return formatterNoTime.format(date);
+  }else {
+    return formatter.format(date);
+  }
 }

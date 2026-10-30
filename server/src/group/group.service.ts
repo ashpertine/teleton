@@ -1,13 +1,14 @@
 import { HttpException, HttpStatus, Injectable, InternalServerErrorException } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { group, Group, groupUser, user, NewGroup, GroupUser, Message, User, SafeUser } from "../db/schema.ts";
+import { group, Group, groupUser, user, GroupUser, SafeUser } from "../db/schema.ts";
 import type { GetGroupData } from "../types/custom.js";
 import { eq, and, getColumns, inArray, not, isNotNull } from "drizzle-orm";
 import { UserService } from "../users/user.service.ts";
 import { DatabaseError } from "pg";
-import { type MessageResult, MessageService } from "../message/message.service.ts";
+import { MessageService } from "../message/message.service.ts";
 import { GroupAccessService } from "./group-access.service.ts";
+import type { DateGroupedMessages } from "../types/custom.ts";
 
 
 @Injectable()
@@ -27,7 +28,7 @@ export class GroupService {
   async findAllGroupData(userId: number, groupId: number) {
     const group = await this.findGroupWithAuthorize(userId, groupId);
     const grpUsers = await this.groupAccessService.findGroupUserWithUser(eq(groupUser.groupId, groupId))
-    const messages = await this.messageService.findMessagesByGroup(groupId, 50);
+    const messages = await this.messageService.findMessagesGroupedByDate(groupId, 50);
     return {
       meta: group,
       users: grpUsers,

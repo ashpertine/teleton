@@ -107,11 +107,15 @@ export class AppGateway implements OnGatewayInit {
     const { messageValue, groupId } = data;
     if(!client.rooms.has(getRoomName(groupId))) return;
     
-    const newMessage = await this.messageService.insertNewMessage(userId, groupId, messageValue);
-    this.server.to(getRoomName(groupId)).emit(this.events.newMsgData!, { message: newMessage, reads: [] });
+    const { newMessage, messagesFromSameDayObj} = await this.messageService.insertNewMessage(userId, groupId, messageValue);
+    this.server.to(getRoomName(groupId)).emit(this.events.newMsgData!, {
+      newMessage,
+      messagesFromSameDayObj
+    });
+    
     return {
-      message: newMessage,
-      reads: []
+      newMessage,
+      messagesFromSameDayObj
     }
   }
 }

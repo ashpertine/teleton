@@ -35,16 +35,17 @@ export type GroupUserWithUser = GroupUser & {
 export type GetGroupData = {
   meta: Group;
   users: GroupUserWithUser[];
-  messages: {
-    message: Message;
-    reads: ReadMessage[];
-  }[];
+  messages: DateGroupedMessages
 };
 
-export type MessageResult = {
-  message: Message;
-  reads: ReadMessage[];
-};
+export type MessageWithRead = {
+  message: Message,
+  reads: ReadMessage[]
+}
+
+// Messages grouped by dateNum
+export type DateGroupedMessages = Record<number, MessageWithRead[]>
+
 
 export type Message = {
   id: number;
