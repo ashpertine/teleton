@@ -1,17 +1,18 @@
 import { MessageInputBox } from "~/components/main/MessageInputBox";
 import { MessageBubble } from "~/components/main/MessageBubble";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { replace, useOutletContext } from "react-router";
 import { useSocket } from "~/hooks/SocketHook";
 import type { Route } from "./+types/messagePage";
 import { type UserContext } from "./routeGuards/common";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
-import { type GetGroupData, type Group, type Message, type ReadMessage } from "../../types/api";
+import { type GetGroupData, type Message, type ReadMessage } from "../../types/api";
 import { groupDataApi } from "~/api/group";
 import { AcceptChatPrompt } from "~/components/main/AcceptChatPrompt";
-import { FetchError, type JsonError } from "~/api/jsonFetch";
+import { FetchError } from "~/api/jsonFetch";
 import { ScrollToBottom } from "~/components/generic/ScrollToBottom";
 import { HomepageMargin } from "~/components/HomepageMargin";
+import { useScrollToBottom } from "~/hooks/useScrollToBottom";
 
 type MessagePageLoaderProps = {
   message: string | null;
@@ -46,39 +47,26 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 
 export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { message, group } = loaderData;
+  const activeInChat = useRef(false);
 
   const [messageValue, setMessageValue] = useState("");
   const [groupData, setGroupData] = useState<GetGroupData | null>(null);
   const [groupState, setGroupState] = useState<GroupState | null>(null);
-
-  const [atBottom, setAtBottom] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const { user } = useOutletContext<UserContext>();
 
   const mainDiv = useRef<HTMLDivElement | null>(null);
+  const {atBottom, scrollToBottom} = useScrollToBottom(mainDiv);
 
   const mainSocket = useSocket('main');
-
-  const checkIsBottom = useCallback(() => {
-    if (mainDiv.current) {
-      setAtBottom(mainDiv.current && mainDiv.current.scrollTop === (mainDiv.current.scrollHeight - mainDiv.current.offsetHeight));
-    }
-  }, [mainDiv.current]);
-
-  function scrollToBottom() {
-    if (mainDiv.current)
-      mainDiv.current.scrollTop = mainDiv.current.scrollHeight;
-  }
 
   function sendMsg() {
     if (!messageValue.length || !mainSocket || !user) return;
     const tempMessageVal = messageValue;
     setMessageValue("");
 
-    mainSocket.emit("group:new_msg", { messageValue: tempMessageVal, userId: user.id, groupId: groupData!.meta.id }, () => {
-      scrollToBottom();
-    });
+    mainSocket.emit("group:new_msg", { messageValue: tempMessageVal, userId: user.id, groupId: groupData!.meta.id });
   }
 
   function acceptInvite() {
@@ -113,13 +101,6 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   }
 
   useEffect(() => {
-    mainDiv.current?.addEventListener('scroll', checkIsBottom);
-    return () => {
-      mainDiv.current?.removeEventListener('scroll', checkIsBottom);
-    }
-  }, [checkIsBottom])
-
-  useEffect(() => {
     if (message) {
       setError(message);
       setLoading(false);
@@ -133,13 +114,31 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     }
   }, [loaderData.group, loaderData.message]);
 
+  // Scroll to the bottom when receiving new data
+  useEffect(() => {
+    if(groupData) {
+      const lastMsgByMe = groupData.messages[groupData.messages.length -1].message.userId == user!.id
+      if(lastMsgByMe || atBottom) {
+        scrollToBottom();
+      }
+    }
+  }, [groupData])
 
+  // Choose which box component to use or whether to show an info message
   useEffect(() => {
     setGroupState(getGroupState());
   }, [groupData]);
 
+  // Enter room
   useEffect(() => {
-    if (!mainSocket || !groupData) return;
+    if (activeInChat.current || (!mainSocket || !groupData)) return;
+    mainSocket.emit('group:active', { groupId: groupData.meta.id });
+    activeInChat.current = true;
+  }, [groupData])
+
+  // Activate socket listeners for the messaging page.
+  useEffect(() => {
+    if ((!mainSocket || !groupData)) return;
     function onNewGrpData(data: { group: GetGroupData }) {
       setGroupData(() => data.group);
     }
@@ -157,7 +156,6 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       });
     }
 
-    mainSocket.emit('group:active', { groupId: groupData.meta.id });
     mainSocket.on('group:new_grp_data', onNewGrpData);
     mainSocket.on('group:new_msg_data', onNewMsgData);
     return () => {
@@ -187,14 +185,13 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
             />
           ))}
         </div>
-        {groupState && groupState.infoMsg ? (
-          <div className="self-center text-mist-300">{groupState!.infoMsg}</div>
-        ) : null}
         <div className="sticky bottom-0 w-full">
           {!atBottom ? <div className="absolute bottom-full flex w-full justify-center">
             <ScrollToBottom scroll={scrollToBottom} />
-          </div> : null
-          }
+          </div> : null}
+          {groupState && groupState.infoMsg ? <div className="text-center mb-2 w-full text-mist-300">
+            {groupState?.infoMsg}
+          </div> : null }
           {groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={""} acceptFunc={acceptInvite} rejectFunc={() => { }} /> :
             <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={sendMsg} />}
         </div>
