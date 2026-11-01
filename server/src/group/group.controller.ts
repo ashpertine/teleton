@@ -8,7 +8,7 @@ import { NewDmDto } from "./group.dto.ts";
 @Controller('/group')
 export class GroupController {
   constructor(private groupService: GroupService) { }
-  
+
   @Get("/myGroups")
   @UseGuards(JwtAuthGuard)
   async getUserGroupList(@Req() req: Request) {
@@ -18,7 +18,7 @@ export class GroupController {
       groups
     }
   }
-  
+
   @Get("/:groupId/")
   @UseGuards(JwtAuthGuard)
   async getGroupData(@Req() req: Request, @Param() params: any) {
@@ -30,7 +30,7 @@ export class GroupController {
       group: groupData
     };
   }
-  
+
   @Post('/new/dmChat')
   @UseGuards(JwtAuthGuard)
   async createNewDm(@Req() req: Request, @Body() newDmDto: NewDmDto) {

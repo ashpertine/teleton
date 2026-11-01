@@ -1,12 +1,12 @@
 import { MessageInputBox } from "~/components/main/MessageInputBox";
 import { MessageBubble } from "~/components/main/MessageBubble";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { replace, useOutletContext } from "react-router";
 import { useSocket } from "~/hooks/SocketHook";
 import type { Route } from "./+types/messagePage";
 import { type UserContext } from "./routeGuards/common";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
-import { type DateGroupedMessages, type GetGroupData, type Message, type ReadMessage } from "../../types/api";
+import { type DateGroupedMessages, type GetGroupData, type Message, type MessageWithRead, type ReadMessage } from "../../types/api";
 import { groupDataApi } from "~/api/group";
 import { AcceptChatPrompt } from "~/components/main/AcceptChatPrompt";
 import { FetchError } from "~/api/jsonFetch";
@@ -14,6 +14,7 @@ import { ScrollToBottom } from "~/components/generic/ScrollToBottom";
 import { HomepageMargin } from "~/components/HomepageMargin";
 import { useScrollToBottom } from "~/hooks/useScrollToBottom";
 import { MessageGroup } from "~/components/main/MessageGroup";
+import { getDateAsNumber } from "~/components/helpers/date";
 
 type MessagePageLoaderProps = {
   message: string | null;
@@ -58,7 +59,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { user } = useOutletContext<UserContext>();
 
   const mainDiv = useRef<HTMLDivElement | null>(null);
-  const {atBottom, scrollToBottom} = useScrollToBottom(mainDiv);
+  const { atBottom, scrollToBottom } = useScrollToBottom(mainDiv);
 
   const mainSocket = useSocket('main');
 
@@ -101,6 +102,24 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     return stateObj;
   }
 
+  const dateGroupedMessages: Map<number, MessageWithRead[]> = useMemo(() => {
+    if (!groupData) return new Map<number, MessageWithRead[]>();
+
+    const messages: Map<number, MessageWithRead[]> = [...groupData.messages].reduce((acc: Map<number, MessageWithRead[]>, currVal: MessageWithRead) => {
+      const { message } = currVal;
+      const currDateNumber = getDateAsNumber(new Date(message.createdAt));
+      if (acc.has(currDateNumber)) {
+        acc.set(currDateNumber, [...acc.get(currDateNumber)!, currVal]);
+      } else {
+        acc.set(currDateNumber, [currVal]);
+      }
+
+      return acc;
+    }, new Map());
+
+    return messages;
+  }, [groupData])
+
   useEffect(() => {
     if (message) {
       setError(message);
@@ -115,20 +134,21 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     }
   }, [loaderData.group, loaderData.message]);
 
+
   // Scroll to the bottom when receiving new data
   useEffect(() => {
-    if(groupData) {
-      const latestDateNum = Math.max(...Object.keys(groupData.messages).map(k => Number(k)));
-      const latestDateMessages = groupData.messages[latestDateNum]
-      if(latestDateMessages.length === 0) return;
+    if (dateGroupedMessages) {
+      const latestDateNum = Math.max(...Array.from(dateGroupedMessages.keys()));
+      const latestDateMessages = dateGroupedMessages.get(latestDateNum);
+      if (!latestDateMessages || latestDateMessages.length === 0) return;
 
-      const lastMsgByMe = latestDateMessages[latestDateMessages.length -1].message.userId === user?.id;
+      const lastMsgByMe = latestDateMessages[latestDateMessages.length - 1].message.userId === user?.id;
 
-      if(lastMsgByMe || atBottom) {
+      if (lastMsgByMe || atBottom) {
         scrollToBottom();
       }
     }
-  }, [groupData])
+  }, [dateGroupedMessages])
 
   // Choose which box component to use or whether to show an info message
   useEffect(() => {
@@ -153,13 +173,10 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       setGroupData(() => data.group);
     }
 
-    function onNewMsgData(data: { newMessage: Message, messagesFromSameDayObj: DateGroupedMessages }) {
+    function onNewMsgData(data: { newMessage: MessageWithRead }) {
       setGroupData(prev => {
         let messages = prev!.messages;
-        messages = {
-          ...messages,
-          ...data.messagesFromSameDayObj
-        }
+        messages.push(data.newMessage);
         const newGroupData = {
           ...groupData,
           messages
@@ -188,8 +205,8 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     <HomepageMargin divRef={mainDiv} addOverflow={true}>
       <div className="flex flex-col h-full gap-2 w-full">
         <div className="flex-1 flex flex-col gap-2 min-w-70 ">
-          {Object.keys(groupData!.messages).map((dateNum: string) => (
-            <MessageGroup key={`message-group-${dateNum}`} messages={groupData!.messages[Number(dateNum)]} dateNum={dateNum}/>
+          {Array.from(dateGroupedMessages.keys()).map((dateNum: number) => (
+            <MessageGroup key={`message-group-${dateNum}`} messages={dateGroupedMessages.get(dateNum)!} dateNum={String(dateNum)} />
           ))}
         </div>
         <div className="sticky bottom-0 w-full">
@@ -198,7 +215,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
           </div> : null}
           {groupState && groupState.infoMsg ? <div className="text-center mb-2 w-full text-mist-300">
             {groupState?.infoMsg}
-          </div> : null }
+          </div> : null}
           {groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={""} acceptFunc={acceptInvite} rejectFunc={() => { }} /> :
             <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={sendMsg} />}
         </div>

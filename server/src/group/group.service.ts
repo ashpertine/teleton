@@ -3,12 +3,11 @@ import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { group, Group, groupUser, user, GroupUser, SafeUser } from "../db/schema.ts";
 import type { GetGroupData } from "../types/custom.js";
-import { eq, and, getColumns, inArray, not, isNotNull } from "drizzle-orm";
+import { eq, and, getColumns, inArray, not } from "drizzle-orm";
 import { UserService } from "../users/user.service.ts";
 import { DatabaseError } from "pg";
 import { MessageService } from "../message/message.service.ts";
 import { GroupAccessService } from "./group-access.service.ts";
-import type { DateGroupedMessages } from "../types/custom.ts";
 
 
 @Injectable()
@@ -18,7 +17,7 @@ export class GroupService {
     private userService: UserService,
     private messageService: MessageService,
     private groupAccessService: GroupAccessService
-  ) {}
+  ) { }
 
   async findGroupWithAuthorize(userId: number, groupId: number) {
     const { group } = await this.groupAccessService.handleGroupAccess(userId, groupId);
@@ -28,7 +27,7 @@ export class GroupService {
   async findAllGroupData(userId: number, groupId: number) {
     const group = await this.findGroupWithAuthorize(userId, groupId);
     const grpUsers = await this.groupAccessService.findGroupUserWithUser(eq(groupUser.groupId, groupId))
-    const messages = await this.messageService.findMessagesGroupedByDate(groupId, 50);
+    const messages = await this.messageService.findMessagesByGroup(groupId, 50);
     return {
       meta: group,
       users: grpUsers,
@@ -37,15 +36,15 @@ export class GroupService {
   }
 
   async findGroupsByUser(userId: number): Promise<{ group: Group, withUser: SafeUser | null }[]> {
-    const groups =  await this.db.select(getColumns(group)).from(group).innerJoin(groupUser, eq(group.id, groupUser.groupId)).where(eq(groupUser.userId, userId));
+    const groups = await this.db.select(getColumns(group)).from(group).innerJoin(groupUser, eq(group.id, groupUser.groupId)).where(eq(groupUser.userId, userId));
     const dmGroups = groups.filter(grp => grp.is_dm === true).map(grp => grp.id);
-    if(dmGroups.length > 0) {
+    if (dmGroups.length > 0) {
       const { password, ...safeUserColumns } = getColumns(user);
-      const otherUsers = (await this.db.select({...getColumns(groupUser), safeUserColumns}).from(groupUser).leftJoin(user, eq(user.id, groupUser.userId))
+      const otherUsers = (await this.db.select({ ...getColumns(groupUser), safeUserColumns }).from(groupUser).leftJoin(user, eq(user.id, groupUser.userId))
         .where(and(inArray(groupUser.groupId, dmGroups), not(eq(user.id, userId)))));
 
       return groups.map(grp => {
-        if(!grp.is_dm) return { group: grp, withUser: null };
+        if (!grp.is_dm) return { group: grp, withUser: null };
 
         const otherUser = otherUsers.find(x => x.groupId === grp.id)
         return {
@@ -55,7 +54,7 @@ export class GroupService {
       })
     }
 
-    return groups.map(grp => { return { group: grp, withUser: null }});
+    return groups.map(grp => { return { group: grp, withUser: null } });
   }
 
   async insertDm(fromUserId: number, toUserId: number, inviteMsg: string | null) {

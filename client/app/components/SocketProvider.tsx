@@ -11,7 +11,7 @@ function createSocketConnection(ns: string) {
   return io(`${SERVER_URL}/${ns}`, {
     autoConnect: false,
     extraHeaders: {
-      "Authorization": `Bearer ${token}`
+      authorization: `Bearer ${token}`
     }
   });
 };

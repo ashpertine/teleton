@@ -3,7 +3,7 @@ import { type GroupUser, type Group, type User } from "../db/schema.ts"
 export type GetGroupData = {
   meta: Group,
   users: GroupUserWithUser[],
-  messages: DateGroupedMessages,
+  messages: MessageWithRead[],
 }
 
 export type GroupUserWithUser = GroupUser & {
@@ -15,6 +15,3 @@ export type MessageWithRead = {
   message: Message,
   reads: ReadMessage[]
 }
-
-// Messages grouped by dateNum
-export type DateGroupedMessages = Record<number, MessageWithRead[]>

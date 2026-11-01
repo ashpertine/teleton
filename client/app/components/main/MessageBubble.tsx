@@ -1,4 +1,5 @@
-import formatDate from "../helpers/formatDate";
+import { useEffect } from "react";
+import formatDate from "../helpers/date";
 
 type MessageBubbleProps = {
   text: string,

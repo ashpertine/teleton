@@ -2,7 +2,7 @@ import { useOutlet, useOutletContext } from "react-router";
 import type { MessageWithRead } from "../../../types/api";
 import type { UserContext } from "~/routes/routeGuards/common";
 import { MessageBubble } from "./MessageBubble";
-import formatDate from "../helpers/formatDate";
+import formatDate from "../helpers/date";
 
 export function MessageGroup({ messages, dateNum }: { messages: MessageWithRead[], dateNum: string }) {
   const { user } = useOutletContext<UserContext>();
@@ -23,4 +23,4 @@ export function MessageGroup({ messages, dateNum }: { messages: MessageWithRead[
       ))}
     </div>
   </div>
- }
+}

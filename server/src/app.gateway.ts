@@ -105,17 +105,15 @@ export class AppGateway implements OnGatewayInit {
   async insertNewMessage(@MessageBody() data: NewMessageDto, @ConnectedSocket() client: Socket) {
     const userId: number = (client.data.user as SafeUser).id;
     const { messageValue, groupId } = data;
-    if(!client.rooms.has(getRoomName(groupId))) return;
-    
-    const { newMessage, messagesFromSameDayObj} = await this.messageService.insertNewMessage(userId, groupId, messageValue);
+    if (!client.rooms.has(getRoomName(groupId))) return;
+
+    const newMessage = await this.messageService.insertNewMessage(userId, groupId, messageValue);
     this.server.to(getRoomName(groupId)).emit(this.events.newMsgData!, {
       newMessage,
-      messagesFromSameDayObj
     });
-    
+
     return {
       newMessage,
-      messagesFromSameDayObj
     }
   }
 }
