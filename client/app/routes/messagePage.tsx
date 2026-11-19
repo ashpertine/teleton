@@ -1,6 +1,6 @@
 import { MessageInputBox } from "~/components/main/MessageInputBox";
 import { MessageBubble } from "~/components/main/MessageBubble";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { replace, useOutletContext } from "react-router";
 import { useSocket } from "~/hooks/SocketHook";
 import type { Route } from "./+types/messagePage";
@@ -9,12 +9,13 @@ import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
 import { type DateGroupedMessages, type GetGroupData, type Message, type MessageWithRead, type ReadMessage } from "../../types/api";
 import { groupDataApi } from "~/api/group";
 import { AcceptChatPrompt } from "~/components/main/AcceptChatPrompt";
-import { FetchError } from "~/api/jsonFetch";
+import { FetchError, jsonFetch } from "~/api/jsonFetch";
 import { ScrollToBottom } from "~/components/generic/ScrollToBottom";
 import { HomepageMargin } from "~/components/HomepageMargin";
 import { useScrollToBottom } from "~/hooks/useScrollToBottom";
 import { MessageGroup } from "~/components/main/MessageGroup";
 import { getDateAsNumber } from "~/components/helpers/date";
+import { useActionOnScrollTop } from "~/hooks/useActionOnScrollTop";
 
 type MessagePageLoaderProps = {
   message: string | null;
@@ -55,7 +56,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const [groupData, setGroupData] = useState<GetGroupData | null>(null);
   const [groupState, setGroupState] = useState<GroupState | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [initLoading, setInitLoading] = useState(true);
   const { user } = useOutletContext<UserContext>();
 
   const mainDiv = useRef<HTMLDivElement | null>(null);
@@ -101,7 +102,6 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
     return stateObj;
   }
-
   const dateGroupedMessages: Map<number, MessageWithRead[]> = useMemo(() => {
     if (!groupData) return new Map<number, MessageWithRead[]>();
 
@@ -118,18 +118,39 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     }, new Map());
 
     return messages;
-  }, [groupData])
+  }, [groupData]);
+
+  const getScrollMessages = async () => {
+    try {
+      if(!groupData) return;
+      const { messages: loadedMessages, messagePage: loadedMessagePage } = (await groupDataApi(Number(groupData?.meta.id), groupData.messagePage + 1));
+      setGroupData(prev => {
+        const messages = [...loadedMessages, ...prev!.messages]
+        const newGroupData = {
+          ...groupData,
+          messages,
+          messagePage: loadedMessagePage
+        } as GetGroupData;
+
+        return newGroupData;
+      });
+    } catch(error) {
+      setError((error as Error).message)
+    }
+  };
+
+  useActionOnScrollTop(mainDiv, getScrollMessages);
 
   useEffect(() => {
     if (message) {
       setError(message);
-      setLoading(false);
+      setInitLoading(false);
       return;
     }
 
     if (group) {
       setGroupData(group);
-      setLoading(false);
+      setInitLoading(false);
       setError(null);
     }
   }, [loaderData.group, loaderData.message]);
@@ -164,7 +185,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     if (activeInChat.current || (!mainSocket || !groupData)) return;
     mainSocket.emit('group:active', { groupId: groupData.meta.id });
     activeInChat.current = true;
-  }, [groupData])
+  }, [groupData]);
 
   // Activate socket listeners for the messaging page.
   useEffect(() => {
@@ -175,8 +196,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
     function onNewMsgData(data: { newMessage: MessageWithRead }) {
       setGroupData(prev => {
-        let messages = prev!.messages;
-        messages.push(data.newMessage);
+        const messages = [...prev!.messages, data.newMessage]
         const newGroupData = {
           ...groupData,
           messages
@@ -193,7 +213,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     }
   }, [groupData]);
 
-  if (loading) {
+  if (initLoading) {
     return <div>Loading</div>;
   }
 

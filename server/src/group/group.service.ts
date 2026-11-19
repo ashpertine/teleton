@@ -24,14 +24,16 @@ export class GroupService {
     return group;
   }
 
-  async findAllGroupData(userId: number, groupId: number) {
+  async findAllGroupData(userId: number, groupId: number, pageMessageOffset: number = 0) {
     const group = await this.findGroupWithAuthorize(userId, groupId);
+    const messageOffset = pageMessageOffset * 10;
     const grpUsers = await this.groupAccessService.findGroupUserWithUser(eq(groupUser.groupId, groupId))
-    const messages = await this.messageService.findMessagesByGroup(groupId, 50);
+    const messages = await this.messageService.findMessagesByGroup(groupId, 5, messageOffset);
     return {
       meta: group,
       users: grpUsers,
-      messages: messages
+      messages: messages,
+      messagePage: pageMessageOffset
     } as GetGroupData
   }
 

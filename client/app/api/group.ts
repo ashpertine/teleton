@@ -15,8 +15,10 @@ export async function newDmApi(toUser: number, inviteMsg: string): Promise<Group
 
   return result.data!.newDmGroup;
 }
-export async function groupDataApi(groupId: number): Promise<GetGroupData> {
-  const result = (await jsonFetch<{ group: GetGroupData }>("GET", `${serverRoutes.group.base}/${groupId}`, null, getToken()));
+export async function groupDataApi(groupId: number, pageMessageOffset?: number): Promise<GetGroupData> {
+  const params = new URLSearchParams()
+  if(pageMessageOffset) params.append("pageMsgOffset", String(pageMessageOffset));
+  const result = (await jsonFetch<{ group: GetGroupData }>("GET", `${serverRoutes.group.base}/${groupId}?${params.toString()}`, null, getToken()));
   handleFetchError(result);
 
   return result.data!.group;

@@ -3,7 +3,7 @@ import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Message, message, ReadMessage, readMessage } from "../db/schema.ts";
 import { DatabaseError } from "pg";
-import { DrizzleQueryError, eq, asc, and, gte, lt } from "drizzle-orm";
+import { DrizzleQueryError, eq, desc, and, gte, lt, asc } from "drizzle-orm";
 import { GroupAccessService } from "../group/group-access.service.ts";
 import type { MessageWithRead } from "../types/custom.js";
 
@@ -35,7 +35,7 @@ export class MessageService {
   }
 
 
-  async findMessagesByGroup(groupId: number, limit: number, date?: Date) {
+  async findMessagesByGroup(groupId: number, limit: number, offset: number, date?: Date) {
     const start = date ?? null;
     const end = start ? new Date(start) : null;
     start?.setHours(0, 0, 0, 0);
@@ -44,8 +44,10 @@ export class MessageService {
     const messageResults = (await this.db.select().from(message)
       .leftJoin(readMessage, eq(message.id, readMessage.messageId))
       .where(and(eq(message.groupId, groupId), date && start && end ? and(gte(message.createdAt, start), lt(message.createdAt, end)) : undefined))
-      .orderBy(asc(message.createdAt))
-      .limit(limit));
+      .orderBy(desc(message.createdAt))
+      .limit(limit)
+      .offset(offset))
+      .reverse()
 
     const messageWithReadMap = new Map<number, MessageWithRead>();
     for (const row of messageResults) {

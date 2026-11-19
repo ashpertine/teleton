@@ -36,6 +36,7 @@ export type GetGroupData = {
   meta: Group;
   users: GroupUserWithUser[];
   messages: MessageWithRead[];
+  messagePage: number,
 };
 
 export type MessageWithRead = {

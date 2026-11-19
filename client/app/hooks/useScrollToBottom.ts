@@ -22,5 +22,5 @@ export function useScrollToBottom(divRef: RefObject<HTMLDivElement | null>) {
     }
   }, [checkIsBottom])
 
-  return {atBottom, scrollToBottom}
+  return {atBottom, scrollToBottom};
 }

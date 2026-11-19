@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Req, UseGuards, Body, Param, HttpException, HttpStatus } from "@nestjs/common";
+import { Controller, Get, Post, Req, UseGuards, Body, Param, HttpException, HttpStatus, Query, UsePipes, ParseIntPipe, DefaultValuePipe } from "@nestjs/common";
 import type { GetGroupData } from "../types/custom.js";
 import { GroupService } from "./group.service.ts";
 import type { Request } from "express";
@@ -21,11 +21,11 @@ export class GroupController {
 
   @Get("/:groupId/")
   @UseGuards(JwtAuthGuard)
-  async getGroupData(@Req() req: Request, @Param() params: any) {
+  async getGroupData(@Req() req: Request, @Query('pageMsgOffset', new DefaultValuePipe(0), ParseIntPipe) pageMessageOffset: number, @Param() params: any) {
     const user = req.user!;
     const groupId: number = Number(params.groupId);
     if (isNaN(groupId)) throw new HttpException("Invalid groupId provided.", HttpStatus.BAD_REQUEST);
-    const groupData: GetGroupData = await this.groupService.findAllGroupData(user.userId, groupId);
+    const groupData: GetGroupData = await this.groupService.findAllGroupData(user.userId, groupId, pageMessageOffset);
     return {
       group: groupData
     };
