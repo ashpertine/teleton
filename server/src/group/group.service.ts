@@ -12,8 +12,7 @@ import { GroupAccessService } from "./group-access.service.ts";
 
 @Injectable()
 export class GroupService {
-  constructor(@InjectDrizzle()
-  private readonly db: NodePgDatabase,
+  constructor(@InjectDrizzle() private readonly db: NodePgDatabase,
     private userService: UserService,
     private messageService: MessageService,
     private groupAccessService: GroupAccessService

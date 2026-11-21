@@ -58,9 +58,14 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const [error, setError] = useState<string | null>(null);
   const [initLoading, setInitLoading] = useState(true);
   const { user } = useOutletContext<UserContext>();
+  const firstDataLoad = useRef<boolean>(true);
 
-  const mainDiv = useRef<HTMLDivElement | null>(null);
-  const { atBottom, scrollToBottom } = useScrollToBottom(mainDiv);
+  const mainDivRef = useRef<HTMLDivElement | null>(null);
+
+  // used for loading older messages while scrolling; intersection observer
+  const sentinelDivRef = useRef<HTMLDivElement | null>(null);
+  const isLoadingOlderMsgsRef = useRef<boolean>(false);
+  const { atBottom, scrollToBottom } = useScrollToBottom(mainDivRef);
 
   const mainSocket = useSocket('main');
 
@@ -122,7 +127,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
   const getScrollMessages = async () => {
     try {
-      if(!groupData) return;
+      if (!groupData) return;
       const { messages: loadedMessages, messagePage: loadedMessagePage } = (await groupDataApi(Number(groupData?.meta.id), groupData.messagePage + 1));
       setGroupData(prev => {
         const messages = [...loadedMessages, ...prev!.messages]
@@ -134,12 +139,12 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
         return newGroupData;
       });
-    } catch(error) {
+    } catch (error) {
       setError((error as Error).message)
     }
   };
 
-  useActionOnScrollTop(mainDiv, getScrollMessages);
+  useActionOnScrollTop(mainDivRef, sentinelDivRef, isLoadingOlderMsgsRef.current, getScrollMessages);
 
   useEffect(() => {
     if (message) {
@@ -155,21 +160,17 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     }
   }, [loaderData.group, loaderData.message]);
 
-
-  // Scroll to the bottom when receiving new data
   useEffect(() => {
-    if (dateGroupedMessages) {
-      const latestDateNum = Math.max(...Array.from(dateGroupedMessages.keys()));
-      const latestDateMessages = dateGroupedMessages.get(latestDateNum);
-      if (!latestDateMessages || latestDateMessages.length === 0) return;
-
-      const lastMsgByMe = latestDateMessages[latestDateMessages.length - 1].message.userId === user?.id;
-
-      if (lastMsgByMe || atBottom) {
-        scrollToBottom();
+    if (!firstDataLoad.current) {
+      if (atBottom) scrollToBottom();
+    } else {
+      if (mainDivRef.current && mainDivRef.current.scrollHeight > mainDivRef.current.clientHeight) {
+        firstDataLoad.current = false;
       }
+
+      scrollToBottom();
     }
-  }, [dateGroupedMessages])
+  }, [dateGroupedMessages]);
 
   // Choose which box component to use or whether to show an info message
   useEffect(() => {
@@ -222,9 +223,10 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <HomepageMargin divRef={mainDiv} addOverflow={true}>
+    <HomepageMargin divRef={mainDivRef} addOverflow={true}>
       <div className="flex flex-col h-full gap-2 w-full">
         <div className="flex-1 flex flex-col gap-2 min-w-70 ">
+          <div ref={sentinelDivRef} id="scroll-sentinel" className="h-px w-full"></div>
           {Array.from(dateGroupedMessages.keys()).map((dateNum: number) => (
             <MessageGroup key={`message-group-${dateNum}`} messages={dateGroupedMessages.get(dateNum)!} dateNum={String(dateNum)} />
           ))}

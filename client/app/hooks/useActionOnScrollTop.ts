@@ -2,19 +2,34 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 
 
 
 // TODO: complete this function
-export function useActionOnScrollTop(divRef: RefObject<HTMLDivElement | null>, callback: (...args: unknown[]) => Promise<unknown>) {
-  const observerRef = useRef(new IntersectionObserver((entires: IntersectionObserverEntry[], observer) => {
-
-  }));
+export function useActionOnScrollTop(
+  mainDiv: RefObject<HTMLDivElement | null>,
+  divRef: RefObject<HTMLDivElement | null>,
+  isLoading: boolean,
+  callback: (...args: unknown[]) => Promise<unknown>
+) {
   const callbackRef = useRef(callback);
 
   useLayoutEffect(() => {
     callbackRef.current = callback;
   });
-  
-  useEffect(() => {
-    observerRef.current.observe(divRef!.current!);
 
-    return () => observerRef.current.disconnect();
-  })
+  useLayoutEffect(() => {
+    const el = divRef!.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(async (entries: IntersectionObserverEntry[], observer) => {
+      for (const entry of entries) {
+        if (isLoading) continue;
+        if (!entry.isIntersecting) continue;
+        isLoading = true;
+        await callbackRef.current();
+        isLoading = false;
+      }
+    });
+
+    observer.observe(el);
+
+    return () => observer.disconnect();
+  }, [divRef.current]);
 }
