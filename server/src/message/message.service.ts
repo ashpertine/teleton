@@ -5,7 +5,7 @@ import { Message, message, ReadMessage, readMessage } from "../db/schema.ts";
 import { DatabaseError } from "pg";
 import { DrizzleQueryError, eq, desc, and, gte, lt, asc } from "drizzle-orm";
 import { GroupAccessService } from "../group/group-access.service.ts";
-import type { MessageWithRead } from "../types/custom.js";
+import type { MessageData, MessageWithRead } from "../types/custom.js";
 
 @Injectable()
 export class MessageService {
@@ -34,8 +34,21 @@ export class MessageService {
     }
   }
 
-
-  async findMessagesByGroup(groupId: number, limit: number, offset: number, date?: Date) {
+  async findMessageData(groupId: number, pageOffset: number): Promise<MessageData> {
+    const limit = 20;
+    const extra = limit + 1;
+    const messageOffset = pageOffset * limit;
+    let messages = await this.findMessagesByGroup(groupId, extra, messageOffset);
+    const moreMessages = messages.length === extra;
+    messages = moreMessages ? messages.slice(1) : messages;
+    return {
+      messages,
+      moreMessages,
+      messagePage: pageOffset
+    }
+  }
+  
+  async findMessagesByGroup(groupId: number, limit: number, offset: number, date?: Date): Promise<MessageWithRead[]> {
     const start = date ?? null;
     const end = start ? new Date(start) : null;
     start?.setHours(0, 0, 0, 0);

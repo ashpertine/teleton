@@ -1,21 +1,20 @@
 import { MessageInputBox } from "~/components/main/MessageInputBox";
-import { MessageBubble } from "~/components/main/MessageBubble";
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useRef, useMemo, useLayoutEffect } from "react";
 import { replace, useOutletContext } from "react-router";
 import { useSocket } from "~/hooks/SocketHook";
 import type { Route } from "./+types/messagePage";
 import { type UserContext } from "./routeGuards/common";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
-import { type DateGroupedMessages, type GetGroupData, type Message, type MessageWithRead, type ReadMessage } from "../../types/api";
-import { groupDataApi } from "~/api/group";
+import { type GetGroupData, type MessageWithRead, type MessageData } from "../../types/api";
+import { groupDataApi, groupMessagesDataApi } from "~/api/group";
 import { AcceptChatPrompt } from "~/components/main/AcceptChatPrompt";
-import { FetchError, jsonFetch } from "~/api/jsonFetch";
+import { FetchError } from "~/api/jsonFetch";
 import { ScrollToBottom } from "~/components/generic/ScrollToBottom";
 import { HomepageMargin } from "~/components/HomepageMargin";
 import { useScrollToBottom } from "~/hooks/useScrollToBottom";
 import { MessageGroup } from "~/components/main/MessageGroup";
 import { getDateAsNumber } from "~/components/helpers/date";
-import { useActionOnScrollTop } from "~/hooks/useActionOnScrollTop";
+import { type PreviousScrollMeta, useActionOnScrollTop } from "~/hooks/useActionOnScrollTop";
 
 type MessagePageLoaderProps = {
   message: string | null;
@@ -58,15 +57,16 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const [error, setError] = useState<string | null>(null);
   const [initLoading, setInitLoading] = useState(true);
   const { user } = useOutletContext<UserContext>();
-  const firstDataLoad = useRef<boolean>(true);
 
-  const mainDivRef = useRef<HTMLDivElement | null>(null);
-
+  
   // used for loading older messages while scrolling; intersection observer
+  const mainDivRef = useRef<HTMLDivElement | null>(null);
   const sentinelDivRef = useRef<HTMLDivElement | null>(null);
+  const scrollMeta = useRef<PreviousScrollMeta | null>(null);
   const isLoadingOlderMsgsRef = useRef<boolean>(false);
-  const { atBottom, scrollToBottom } = useScrollToBottom(mainDivRef);
 
+  const { atBottom, scrollToBottom } = useScrollToBottom(mainDivRef);
+  
   const mainSocket = useSocket('main');
 
   function sendMsg() {
@@ -79,7 +79,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
   function acceptInvite() {
     if (!mainSocket) return;
-    mainSocket.emit("group:accept_invite", { groupId: groupData!.meta.id }, (data: any) => console.log(data));
+    mainSocket.emit("group:accept_invite", { groupId: groupData!.meta.id });
   }
 
   function getGroupState() {
@@ -110,7 +110,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const dateGroupedMessages: Map<number, MessageWithRead[]> = useMemo(() => {
     if (!groupData) return new Map<number, MessageWithRead[]>();
 
-    const messages: Map<number, MessageWithRead[]> = [...groupData.messages].reduce((acc: Map<number, MessageWithRead[]>, currVal: MessageWithRead) => {
+    const messages: Map<number, MessageWithRead[]> = [...groupData.messageData.messages].reduce((acc: Map<number, MessageWithRead[]>, currVal: MessageWithRead) => {
       const { message } = currVal;
       const currDateNumber = getDateAsNumber(new Date(message.createdAt));
       if (acc.has(currDateNumber)) {
@@ -125,26 +125,36 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     return messages;
   }, [groupData]);
 
-  const getScrollMessages = async () => {
+  async function getScrollMessages() {
     try {
-      if (!groupData) return;
-      const { messages: loadedMessages, messagePage: loadedMessagePage } = (await groupDataApi(Number(groupData?.meta.id), groupData.messagePage + 1));
-      setGroupData(prev => {
-        const messages = [...loadedMessages, ...prev!.messages]
-        const newGroupData = {
-          ...groupData,
-          messages,
-          messagePage: loadedMessagePage
-        } as GetGroupData;
+      if (!groupData || !groupData.messageData.moreMessages) return;
+      const newMessageData = await groupMessagesDataApi(
+        Number(groupData.meta.id),
+        groupData.messageData.messagePage + 1
+      );
 
-        return newGroupData;
-      });
+      setGroupData(prev =>
+        prev && {
+          ...prev,
+          messageData: {
+            ...newMessageData,
+            messages: [...newMessageData.messages, ...prev.messageData.messages],
+          },
+        }
+      );
     } catch (error) {
-      setError((error as Error).message)
+      setError((error as Error).message);
     }
   };
 
-  useActionOnScrollTop(mainDivRef, sentinelDivRef, isLoadingOlderMsgsRef.current, getScrollMessages);
+  useActionOnScrollTop(mainDivRef, sentinelDivRef, scrollMeta, isLoadingOlderMsgsRef, groupData?.messageData.messages, getScrollMessages);
+
+  // Scroll to Bottom after receiving data
+  useLayoutEffect(() => {
+    if(initLoading === false) {
+      scrollToBottom();
+    }
+  }, [initLoading]);
 
   useEffect(() => {
     if (message) {
@@ -159,18 +169,6 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       setError(null);
     }
   }, [loaderData.group, loaderData.message]);
-
-  useEffect(() => {
-    if (!firstDataLoad.current) {
-      if (atBottom) scrollToBottom();
-    } else {
-      if (mainDivRef.current && mainDivRef.current.scrollHeight > mainDivRef.current.clientHeight) {
-        firstDataLoad.current = false;
-      }
-
-      scrollToBottom();
-    }
-  }, [dateGroupedMessages]);
 
   // Choose which box component to use or whether to show an info message
   useEffect(() => {
@@ -197,7 +195,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
     function onNewMsgData(data: { newMessage: MessageWithRead }) {
       setGroupData(prev => {
-        const messages = [...prev!.messages, data.newMessage]
+        const messages = [...prev!.messageData.messages, data.newMessage]
         const newGroupData = {
           ...groupData,
           messages

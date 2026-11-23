@@ -1,11 +1,17 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 
+export type PreviousScrollMeta = {
+  height: number, // scrollHeight
+  offset: number, // offsetTop
+}
 
 // TODO: complete this function
 export function useActionOnScrollTop(
-  mainDiv: RefObject<HTMLDivElement | null>,
+  mainDivRef: RefObject<HTMLDivElement | null>,
   divRef: RefObject<HTMLDivElement | null>,
-  isLoading: boolean,
+  previousScroll: RefObject<PreviousScrollMeta | null>, // scroll metadata from the previous render for preserving scroll position
+  isLoadingRef: RefObject<boolean>,
+  data: unknown[]| undefined,
   callback: (...args: unknown[]) => Promise<unknown>
 ) {
   const callbackRef = useRef(callback);
@@ -15,21 +21,31 @@ export function useActionOnScrollTop(
   });
 
   useLayoutEffect(() => {
-    const el = divRef!.current;
-    if (!el) return;
+    const el = divRef.current;
+    const mainDiv = mainDivRef.current;
+    if (!el || !mainDiv) return;
 
     const observer = new IntersectionObserver(async (entries: IntersectionObserverEntry[], observer) => {
       for (const entry of entries) {
-        if (isLoading) continue;
+        if (isLoadingRef.current) continue;
         if (!entry.isIntersecting) continue;
-        isLoading = true;
+        isLoadingRef.current = true;
+        previousScroll.current = { height: mainDiv.scrollHeight, offset: mainDiv.offsetTop };
         await callbackRef.current();
-        isLoading = false;
+        isLoadingRef.current = false;
       }
     });
 
     observer.observe(el);
 
     return () => observer.disconnect();
-  }, [divRef.current]);
+  }, [data]);
+
+   useLayoutEffect(() => {
+      if(!previousScroll.current || !mainDivRef.current) return;
+      
+      mainDivRef.current.scrollTop = mainDivRef.current.scrollHeight - (previousScroll.current.height + previousScroll.current.offset);
+      previousScroll.current = null;
+    }, [data]
+  )
 }

@@ -35,9 +35,14 @@ export type GroupUserWithUser = GroupUser & {
 export type GetGroupData = {
   meta: Group;
   users: GroupUserWithUser[];
+  messageData: MessageData
+};
+
+export type MessageData = {
   messages: MessageWithRead[];
   messagePage: number,
-};
+  moreMessages: boolean
+}
 
 export type MessageWithRead = {
   message: Message,

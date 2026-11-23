@@ -9,6 +9,7 @@ import { DatabaseError } from "pg";
 import { MessageService } from "../message/message.service.ts";
 import { GroupAccessService } from "./group-access.service.ts";
 
+// TODO: use cursor pagination instead of offset
 
 @Injectable()
 export class GroupService {
@@ -25,14 +26,13 @@ export class GroupService {
 
   async findAllGroupData(userId: number, groupId: number, pageMessageOffset: number = 0) {
     const group = await this.findGroupWithAuthorize(userId, groupId);
-    const messageOffset = pageMessageOffset * 10;
+    const limit = 5;
     const grpUsers = await this.groupAccessService.findGroupUserWithUser(eq(groupUser.groupId, groupId))
-    const messages = await this.messageService.findMessagesByGroup(groupId, 5, messageOffset);
+    const messageData = await this.messageService.findMessageData(groupId, pageMessageOffset);
     return {
       meta: group,
       users: grpUsers,
-      messages: messages,
-      messagePage: pageMessageOffset
+      messageData
     } as GetGroupData
   }
 
