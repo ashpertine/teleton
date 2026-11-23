@@ -9,8 +9,6 @@ import { DatabaseError } from "pg";
 import { MessageService } from "../message/message.service.ts";
 import { GroupAccessService } from "./group-access.service.ts";
 
-// TODO: use cursor pagination instead of offset
-
 @Injectable()
 export class GroupService {
   constructor(@InjectDrizzle() private readonly db: NodePgDatabase,
@@ -24,11 +22,12 @@ export class GroupService {
     return group;
   }
 
-  async findAllGroupData(userId: number, groupId: number, pageMessageOffset: number = 0) {
+  // only returns first x messages
+  async findAllGroupData(userId: number, groupId: number) {
     const group = await this.findGroupWithAuthorize(userId, groupId);
     const limit = 5;
     const grpUsers = await this.groupAccessService.findGroupUserWithUser(eq(groupUser.groupId, groupId))
-    const messageData = await this.messageService.findMessageData(groupId, pageMessageOffset);
+    const messageData = await this.messageService.findMessageData(groupId);
     return {
       meta: group,
       users: grpUsers,

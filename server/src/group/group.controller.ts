@@ -22,11 +22,11 @@ export class GroupController {
 
   @Get("/:groupId")
   @UseGuards(JwtAuthGuard)
-  async getGroupData(@Req() req: Request, @Query('pageMsgOffset', new DefaultValuePipe(0), ParseIntPipe) pageMessageOffset: number, @Param() params: any) {
+  async getGroupData(@Req() req: Request, @Param() params: any) {
     const user = req.user!;
     const groupId: number = Number(params.groupId);
     if (isNaN(groupId)) throw new HttpException("Invalid groupId provided.", HttpStatus.BAD_REQUEST);
-    const groupData: GetGroupData = await this.groupService.findAllGroupData(user.userId, groupId, pageMessageOffset);
+    const groupData: GetGroupData = await this.groupService.findAllGroupData(user.userId, groupId);
     return {
       group: groupData
     };
@@ -34,12 +34,12 @@ export class GroupController {
 
   @Get("/:groupId/messages")
   @UseGuards(JwtAuthGuard)
-  async getGroupMessages(@Req() req: Request, @Query('pageMsgOffset', new DefaultValuePipe(0), ParseIntPipe) pageMessageOffset: number, @Param() params: any) {
+  async getGroupMessages(@Req() req: Request, @Query('nextCursor', new ParseIntPipe({ optional: true })) nextCursor: number | null, @Param() params: any) {
     const user = req.user!;
     const groupId: number = Number(params.groupId);
     if (isNaN(groupId)) throw new HttpException("Invalid groupId provided.", HttpStatus.BAD_REQUEST);
     await this.groupService.findGroupWithAuthorize(user.userId, groupId);
-    const messageData: MessageData = await this.messageService.findMessageData(groupId, pageMessageOffset);
+    const messageData: MessageData = await this.messageService.findMessageData(groupId, nextCursor);
     return {
       messageData
     };

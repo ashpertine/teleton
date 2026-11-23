@@ -1,9 +1,9 @@
-import { BadRequestException, HttpException, HttpStatus, Injectable, InternalServerErrorException } from "@nestjs/common";
+import { HttpException, HttpStatus, Injectable, InternalServerErrorException } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { Message, message, ReadMessage, readMessage } from "../db/schema.ts";
+import { message, ReadMessage, readMessage } from "../db/schema.ts";
 import { DatabaseError } from "pg";
-import { DrizzleQueryError, eq, desc, and, gte, lt, asc } from "drizzle-orm";
+import { DrizzleQueryError, eq, desc, and, gte, lt, asc, gt } from "drizzle-orm";
 import { GroupAccessService } from "../group/group-access.service.ts";
 import type { MessageData, MessageWithRead } from "../types/custom.js";
 
@@ -34,21 +34,20 @@ export class MessageService {
     }
   }
 
-  async findMessageData(groupId: number, pageOffset: number): Promise<MessageData> {
+  async findMessageData(groupId: number, nextCursor: number | null = null): Promise<MessageData> {
     const limit = 20;
     const extra = limit + 1;
-    const messageOffset = pageOffset * limit;
-    let messages = await this.findMessagesByGroup(groupId, extra, messageOffset);
+    let messages = await this.findMessagesByGroup(groupId, extra, nextCursor);
     const moreMessages = messages.length === extra;
     messages = moreMessages ? messages.slice(1) : messages;
     return {
       messages,
       moreMessages,
-      messagePage: pageOffset
+      nextCursor: messages[0]?.message.id ?? null
     }
   }
-  
-  async findMessagesByGroup(groupId: number, limit: number, offset: number, date?: Date): Promise<MessageWithRead[]> {
+
+  async findMessagesByGroup(groupId: number, limit: number, nextCursor: number | null, date?: Date): Promise<MessageWithRead[]> {
     const start = date ?? null;
     const end = start ? new Date(start) : null;
     start?.setHours(0, 0, 0, 0);
@@ -56,10 +55,14 @@ export class MessageService {
 
     const messageResults = (await this.db.select().from(message)
       .leftJoin(readMessage, eq(message.id, readMessage.messageId))
-      .where(and(eq(message.groupId, groupId), date && start && end ? and(gte(message.createdAt, start), lt(message.createdAt, end)) : undefined))
+      .where(
+        and(
+          eq(message.groupId, groupId), 
+          date && start && end ? and(gte(message.createdAt, start), lt(message.createdAt, end)) : undefined,
+          nextCursor ? lt(message.id, nextCursor) : undefined
+        ))
       .orderBy(desc(message.createdAt))
-      .limit(limit)
-      .offset(offset))
+      .limit(limit))
       .reverse()
 
     const messageWithReadMap = new Map<number, MessageWithRead>();

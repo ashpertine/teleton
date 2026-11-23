@@ -40,7 +40,7 @@ export type GetGroupData = {
 
 export type MessageData = {
   messages: MessageWithRead[];
-  messagePage: number,
+  nextCursor: number,
   moreMessages: boolean
 }
 

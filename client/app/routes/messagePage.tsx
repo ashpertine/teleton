@@ -130,7 +130,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       if (!groupData || !groupData.messageData.moreMessages) return;
       const newMessageData = await groupMessagesDataApi(
         Number(groupData.meta.id),
-        groupData.messageData.messagePage + 1
+        groupData.messageData.nextCursor
       );
 
       setGroupData(prev =>
@@ -197,7 +197,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       setGroupData(prev => {
         const messages = [...prev!.messageData.messages, data.newMessage]
         const newGroupData = {
-          ...groupData,
+          ...prev,
           messages
         } as GetGroupData;
         return newGroupData;
