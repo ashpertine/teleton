@@ -58,7 +58,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const [initLoading, setInitLoading] = useState(true);
   const { user } = useOutletContext<UserContext>();
 
-  
+
   // used for loading older messages while scrolling; intersection observer
   const mainDivRef = useRef<HTMLDivElement | null>(null);
   const sentinelDivRef = useRef<HTMLDivElement | null>(null);
@@ -66,7 +66,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const isLoadingOlderMsgsRef = useRef<boolean>(false);
 
   const { atBottom, scrollToBottom } = useScrollToBottom(mainDivRef);
-  
+
   const mainSocket = useSocket('main');
 
   function sendMsg() {
@@ -151,7 +151,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
   // Scroll to Bottom after receiving data
   useLayoutEffect(() => {
-    if(initLoading === false) {
+    if (initLoading === false) {
       scrollToBottom();
     }
   }, [initLoading]);
@@ -173,6 +173,10 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   // Choose which box component to use or whether to show an info message
   useEffect(() => {
     setGroupState(getGroupState());
+  }, [groupData]);
+
+  useLayoutEffect(() => {
+    if (atBottom) scrollToBottom();
   }, [groupData]);
 
   // Enter room
@@ -198,7 +202,10 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
         const messages = [...prev!.messageData.messages, data.newMessage]
         const newGroupData = {
           ...prev,
-          messages
+          messageData: {
+            ...prev!.messageData,
+            messages
+          }
         } as GetGroupData;
         return newGroupData;
       });
