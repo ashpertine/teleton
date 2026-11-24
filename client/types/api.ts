@@ -67,7 +67,6 @@ export type Message = {
 export type ReadMessage = {
   readByUserId: number | null;
   messageId: number | null;
-  hasRead: boolean;
   readAt: string | null;
 };
 

@@ -83,6 +83,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     setMessageValue("");
 
     mainSocket.emit("group:new_msg", { messageValue: tempMessageVal, userId: user.id, groupId: groupData!.meta.id });
+    mainSocket.emit("group:type_stop", { groupId: groupData!.meta.id })
   }
 
   function acceptInvite() {
@@ -197,8 +198,8 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
   // Typing Info
   useEffect(() => {
-    if(!mainSocket || !groupData) return;
-    if(!isTypingRef.current) {
+    if (!mainSocket || !groupData) return;
+    if (!isTypingRef.current) {
       mainSocket.emit('group:type_start', { groupId: groupData.meta.id });
       isTypingRef.current = true;
     }
@@ -238,8 +239,8 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       });
     }
 
-    function onUserTypingData(data: { usersTyping: number[], isTyping: boolean })  {
-      const usersTyping = data.usersTyping.filter(_ => _ !== user!.id);
+    function onUserTypingData(data: { usersTyping: number[], isTyping: boolean }) {
+      const usersTyping = data.usersTyping.filter(id => id !== user!.id);
       setUsersTyping(prev => usersTyping);
     }
 
@@ -282,7 +283,9 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
           {groupState && groupState.infoMsg ? <div className="text-center mb-2 w-full text-mist-300">
             {groupState?.infoMsg}
           </div> : null}
-          <TypingIndicatorText usersTyping={usersTyping} groupData={groupData}/>
+          <div className="absolute bottom-full">
+            <TypingIndicatorText usersTyping={usersTyping} groupData={groupData} />
+          </div>
           {groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={""} acceptFunc={acceptInvite} rejectFunc={() => { }} /> :
             <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={sendMsg} />}
         </div>

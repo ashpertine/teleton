@@ -2,7 +2,7 @@ import { ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect,
 import { UnauthorizedException, UseFilters } from "@nestjs/common";
 import { AuthService } from "./auth/auth.service.ts";
 import { HttpToWsExceptionFilter } from "./filters/httpToWs.ts";
-import { NewMessageDto } from "./message/message.dto.ts";
+import { NewMessageDto, ReadMessageDto } from "./message/message.dto.ts";
 import { JoinGroupDto } from "./group/group.dto.ts";
 import { GroupService } from "./group/group.service.ts";
 import { Socket, Server } from "socket.io";
@@ -52,7 +52,7 @@ function getRoomName(groupId: number) {
 export class AppGateway implements OnGatewayInit {
   @WebSocketServer() server: Server;
   private readonly events: Record<string, string>
-  constructor(private authService: AuthService, 
+  constructor(private authService: AuthService,
     private groupService: GroupService,
     private groupAccessService: GroupAccessService,
     private messageService: MessageService,
@@ -122,6 +122,13 @@ export class AppGateway implements OnGatewayInit {
     return {
       newMessage,
     }
+  }
+
+  @SubscribeMessage("group:read_msg")
+  async readMessages(@MessageBody() data: ReadMessageDto, @ConnectedSocket() client: Socket) {
+    const userId: number = (client.data.user as SafeUser).id;
+    const { groupId, messageIds } = data;
+    await this.messageService.setMessagesAsRead(groupId, userId, messageIds);
   }
 
   private typingCommon(typingStart: boolean = true, client: Socket, data: any) {

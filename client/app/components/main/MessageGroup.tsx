@@ -19,6 +19,7 @@ export function MessageGroup({ messages, dateNum }: { messages: MessageWithRead[
           text={messageObj.message.content}
           isOwner={messageObj.message.userId === user!.id}
           datetime={messageObj.message.editedAt}
+          reads={messageObj.reads}
         />
       ))}
     </div>

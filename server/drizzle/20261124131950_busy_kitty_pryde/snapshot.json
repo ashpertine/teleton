@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "62db4a7f-3673-4a65-a33b-d5baff9b504c",
+  "id": "6388d828-62c3-4f58-a9c5-bef485cc1f93",
   "prevIds": [
     "9c7f21a0-cc3d-4b26-b383-1a5ca720a307"
   ],
@@ -385,19 +385,6 @@
       "generated": null,
       "identity": null,
       "name": "messageId",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "read_message"
-    },
-    {
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "false",
-      "generated": null,
-      "identity": null,
-      "name": "hasRead",
       "entityType": "columns",
       "schema": "public",
       "table": "read_message"

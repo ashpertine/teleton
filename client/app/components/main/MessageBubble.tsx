@@ -1,24 +1,30 @@
 import { useEffect } from "react";
 import formatDate from "../helpers/date";
+import type { ReadMessage } from "../../../types/api";
 
 type MessageBubbleProps = {
   text: string,
   isOwner: boolean,
-  datetime: string
+  datetime: string,
+  reads: ReadMessage[],
+  isDm?: boolean
 }
 
-function MessageContent({ text, isOwner, datetime }: MessageBubbleProps) {
+function MessageContent({ text, isOwner, datetime, reads, isDm = false }: MessageBubbleProps) {
   return <>
     <p className="wrap-break-word">{text}</p>
-    <div className="flex justify-end">
-      <span className={`${isOwner ? "text-emerald-50" : "text-mist-300"} text-sm`}>{datetime}</span>
+    <div className="flex justify-between gap-4">
+      {isOwner && reads.length > 0 ?
+        isDm ? <span>R: {formatDate(reads[0]!.readAt, false, true)}</span> : <span></span>
+        : null}
+      <span className={`${isOwner ? "text-emerald-50" : "text-mist-300"} text-sm ml-auto`}>{datetime}</span>
     </div>
   </>
 }
 
-export function MessageBubble({ text, isOwner, datetime }: MessageBubbleProps) {
-  const baseStyle = "inline-block p-2.5 rounded-[20px] text-sm max-w-45 xl:text-base md:max-w-70 lg:max-w-100 xl:max-w-120";
+export function MessageBubble({ text, isOwner, datetime, reads, isDm = false }: MessageBubbleProps) {
+  const baseStyle = "inline-block p-2.5 rounded-[20px] text-sm min-w-30 max-w-45 xl:text-base md:max-w-70 lg:max-w-100 xl:max-w-120";
   return <div className={`${baseStyle} ${isOwner ? "bg-emerald-600 self-end" : "bg-mist-500"}`}>
-    <MessageContent text={text} isOwner={isOwner} datetime={formatDate(datetime, false, true)} />
+    <MessageContent text={text} isOwner={isOwner} datetime={formatDate(datetime, false, true)} reads={reads} isDm={isDm} />
   </div>
 }
