@@ -5,7 +5,7 @@ import { getToken } from "~/routes/routeGuards/common";
 import ErrorMessageBox from "./generic/ErrorMessageBox";
 import { SERVER_URL } from "../../global";
 
-function createSocketConnection(ns: string) {
+function createSocketConnection(ns: string = "") {
   const token = getToken();
   if (!token) throw new Error("A valid authorization token is required to create a socket connection.");
   return io(`${SERVER_URL}/${ns}`, {
@@ -22,7 +22,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   const socketMap = useMemo(() => {
     try {
       const map = new Map<string, Socket>([
-        ["main", createSocketConnection("")],
+        ["main", createSocketConnection()],
       ]);
 
       return map;

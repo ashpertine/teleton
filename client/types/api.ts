@@ -21,10 +21,10 @@ export type Group = {
 };
 
 export type GroupUser = {
-  userId: number | null;
-  groupId: number | null;
+  userId: number
+  groupId: number
   role: "admin" | "member" | "invited" | "left";
-  joined_at: string | null;
+  joined_at: string
 };
 
 export type GroupUserWithUser = GroupUser & {

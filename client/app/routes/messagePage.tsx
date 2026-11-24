@@ -10,11 +10,14 @@ import { groupDataApi, groupMessagesDataApi } from "~/api/group";
 import { AcceptChatPrompt } from "~/components/main/AcceptChatPrompt";
 import { FetchError } from "~/api/jsonFetch";
 import { ScrollToBottom } from "~/components/generic/ScrollToBottom";
+import { LoadingIndicator } from "~/components/generic/LoadingIndicator";
 import { HomepageMargin } from "~/components/HomepageMargin";
 import { useScrollToBottom } from "~/hooks/useScrollToBottom";
 import { MessageGroup } from "~/components/main/MessageGroup";
 import { getDateAsNumber } from "~/components/helpers/date";
 import { type PreviousScrollMeta, useActionOnScrollTop } from "~/hooks/useActionOnScrollTop";
+import { EffectDebounce } from "~/components/helpers/Debounce";
+import { TypingIndicatorText } from "~/components/main/TypingIndicatorText";
 
 type MessagePageLoaderProps = {
   message: string | null;
@@ -54,16 +57,21 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const [messageValue, setMessageValue] = useState("");
   const [groupData, setGroupData] = useState<GetGroupData | null>(null);
   const [groupState, setGroupState] = useState<GroupState | null>(null);
+  const [usersTyping, setUsersTyping] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [initLoading, setInitLoading] = useState(true);
+  const [loadingOlderMsgs, setLoadingOlderMsgs] = useState(false);
   const { user } = useOutletContext<UserContext>();
 
-
   // used for loading older messages while scrolling; intersection observer
+  const isTypingRef = useRef(false);
   const mainDivRef = useRef<HTMLDivElement | null>(null);
   const sentinelDivRef = useRef<HTMLDivElement | null>(null);
   const scrollMeta = useRef<PreviousScrollMeta | null>(null);
   const isLoadingOlderMsgsRef = useRef<boolean>(false);
+
+  // others
+  const typingDebounceRef = useRef(new EffectDebounce(1000));
 
   const { atBottom, scrollToBottom } = useScrollToBottom(mainDivRef);
 
@@ -128,6 +136,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   async function getScrollMessages() {
     try {
       if (!groupData || !groupData.messageData.moreMessages) return;
+      setLoadingOlderMsgs(true);
       const newMessageData = await groupMessagesDataApi(
         Number(groupData.meta.id),
         groupData.messageData.nextCursor
@@ -144,6 +153,8 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       );
     } catch (error) {
       setError((error as Error).message);
+    } finally {
+      setLoadingOlderMsgs(false);
     }
   };
 
@@ -184,6 +195,22 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     activeInChat.current = false;
   }, [loaderData]);
 
+  // Typing Info
+  useEffect(() => {
+    if(!mainSocket || !groupData) return;
+    if(!isTypingRef.current) {
+      mainSocket.emit('group:type_start', { groupId: groupData.meta.id });
+      isTypingRef.current = true;
+    }
+
+    typingDebounceRef.current.start(() => {
+      mainSocket.emit('group:type_stop', { groupId: groupData.meta.id }, () => {
+        isTypingRef.current = false;
+      });
+    })
+    return () => typingDebounceRef.current.stop();
+  }, [messageValue]);
+
   useEffect(() => {
     if (activeInChat.current || (!mainSocket || !groupData)) return;
     mainSocket.emit('group:active', { groupId: groupData.meta.id });
@@ -211,11 +238,18 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       });
     }
 
+    function onUserTypingData(data: { usersTyping: number[], isTyping: boolean })  {
+      const usersTyping = data.usersTyping.filter(_ => _ !== user!.id);
+      setUsersTyping(prev => usersTyping);
+    }
+
     mainSocket.on('group:new_grp_data', onNewGrpData);
     mainSocket.on('group:new_msg_data', onNewMsgData);
+    mainSocket.on('group:user_typing_data', onUserTypingData);
     return () => {
       mainSocket.off('group:new_grp_data', onNewGrpData);
       mainSocket.off('group:new_msg_data', onNewMsgData);
+      mainSocket.off('group:user_typing_data', onUserTypingData);
     }
   }, [groupData]);
 
@@ -229,6 +263,11 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
   return (
     <HomepageMargin divRef={mainDivRef} addOverflow={true}>
+      {loadingOlderMsgs ? <div className="sticky top-0 h-0 z-10">
+        <div className="absolute top-2 flex w-full justify-center">
+          <LoadingIndicator />
+        </div>
+      </div> : null}
       <div className="flex flex-col h-full gap-2 w-full">
         <div className="flex-1 flex flex-col gap-2 min-w-70 ">
           <div ref={sentinelDivRef} id="scroll-sentinel" className="h-px w-full"></div>
@@ -243,6 +282,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
           {groupState && groupState.infoMsg ? <div className="text-center mb-2 w-full text-mist-300">
             {groupState?.infoMsg}
           </div> : null}
+          <TypingIndicatorText usersTyping={usersTyping} groupData={groupData}/>
           {groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={""} acceptFunc={acceptInvite} rejectFunc={() => { }} /> :
             <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={sendMsg} />}
         </div>

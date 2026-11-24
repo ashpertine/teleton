@@ -8,6 +8,7 @@ import { GroupModule } from './group/group.module.ts';
 import { AppGateway } from './app.gateway.ts';
 import { MessageModule } from './message/message.module.ts';
 import { GroupAccessModule } from './group/group-access.module.ts';
+import { TypingService } from './typing.service.ts';
 
 @Module({
   imports: [
@@ -21,6 +22,6 @@ import { GroupAccessModule } from './group/group-access.module.ts';
     MessageModule,
   ],
   controllers: [AppController],
-  providers: [AppService, AppGateway],
+  providers: [AppService, TypingService, AppGateway],
 })
 export class AppModule { }

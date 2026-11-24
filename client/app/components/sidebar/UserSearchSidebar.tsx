@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Search, ArrowLeft } from "lucide-react";
 
 import { type User } from "../../../types/api";
@@ -45,7 +45,7 @@ export default function UserSearchSideBar() {
   const [results, setResults] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
   const { setSidebarDisplay } = useContext(SidebarContext);
-  const debounce = new EffectDebounce(400);
+  const debounceRef = useRef(new EffectDebounce(400));
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -57,7 +57,7 @@ export default function UserSearchSideBar() {
 
     let ignore = false;
     setLoading(true);
-    debounce.start(() => {
+    debounceRef.current.start(() => {
       userSearchApi(query).then(foundUsers => {
         if(!ignore) setResults(foundUsers);
       }).catch(error => {
@@ -71,10 +71,9 @@ export default function UserSearchSideBar() {
       })
     })
 
-
     return () => {
       ignore = true;
-      debounce.stop();
+      debounceRef.current.stop();
     }
   }, [query]);
 

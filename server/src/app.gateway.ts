@@ -9,6 +9,7 @@ import { Socket, Server } from "socket.io";
 import { SafeUser, User } from "./db/schema.ts";
 import { MessageService } from "./message/message.service.ts";
 import { GroupAccessService } from "./group/group-access.service.ts";
+import { TypingService } from "./typing.service.ts";
 
 function getRoomName(groupId: number) {
   return `group-${groupId}`;
@@ -51,10 +52,16 @@ function getRoomName(groupId: number) {
 export class AppGateway implements OnGatewayInit {
   @WebSocketServer() server: Server;
   private readonly events: Record<string, string>
-  constructor(private authService: AuthService, private groupService: GroupService, private groupAccessService: GroupAccessService, private messageService: MessageService) {
+  constructor(private authService: AuthService, 
+    private groupService: GroupService,
+    private groupAccessService: GroupAccessService,
+    private messageService: MessageService,
+    private typingService: TypingService
+  ) {
     this.events = {
       newGrpData: "group:new_grp_data",
-      newMsgData: 'group:new_msg_data'
+      newMsgData: 'group:new_msg_data',
+      typingData: 'group:user_typing_data',
     }
   }
 
@@ -115,5 +122,32 @@ export class AppGateway implements OnGatewayInit {
     return {
       newMessage,
     }
+  }
+
+  private typingCommon(typingStart: boolean = true, client: Socket, data: any) {
+    const userId: number = (client.data.user as SafeUser).id;
+    const { groupId } = data as { groupId: number };
+    if (!client.rooms.has(getRoomName(groupId))) return;
+
+    const usersTyping = typingStart ? this.typingService.addToMap(getRoomName(groupId), userId) : this.typingService.deleteFromMap(getRoomName(groupId), userId);
+    this.server.to(getRoomName(groupId)).emit(this.events.typingData!, {
+      usersTyping,
+      isTyping: typingStart
+    });
+
+    return {
+      usersTyping,
+      isTyping: typingStart
+    }
+  }
+
+  @SubscribeMessage("group:type_start")
+  typingStart(@MessageBody() data: any, @ConnectedSocket() client: Socket) {
+    return this.typingCommon(true, client, data);
+  }
+
+  @SubscribeMessage("group:type_stop")
+  typingStop(@MessageBody() data: any, @ConnectedSocket() client: Socket) {
+    return this.typingCommon(false, client, data);
   }
 }

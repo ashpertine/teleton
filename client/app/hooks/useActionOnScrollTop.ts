@@ -5,7 +5,6 @@ export type PreviousScrollMeta = {
   offset: number, // offsetTop
 }
 
-// TODO: complete this function
 export function useActionOnScrollTop(
   mainDivRef: RefObject<HTMLDivElement | null>,
   divRef: RefObject<HTMLDivElement | null>,
