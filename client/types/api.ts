@@ -67,7 +67,7 @@ export type Message = {
 export type ReadMessage = {
   readByUserId: number | null;
   messageId: number | null;
-  readAt: string | null;
+  readAt: string;
 };
 
 export type Friend = {

@@ -15,6 +15,7 @@ export function MessageGroup({ messages, dateNum }: { messages: MessageWithRead[
     <div className="flex flex-col items-start gap-2">
       {messages.map((messageObj) => (
         <MessageBubble
+          id={messageObj.message.id}
           key={messageObj.message.id}
           text={messageObj.message.content}
           isOwner={messageObj.message.userId === user!.id}

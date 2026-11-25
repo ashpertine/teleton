@@ -20,10 +20,6 @@ export class ReadMessageDto {
   @IsNumber()
   groupId: number
 
-  @IsDefined()
-  @IsNumber()
-  userId: number
-
   @IsNotEmpty()
   @IsArray()
   @IsNumber({}, { each: true })

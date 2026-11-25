@@ -72,6 +72,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
   // others
   const typingDebounceRef = useRef(new EffectDebounce(1000));
+  const msgstoReadRef = useRef(new Map<number, EffectDebounce>());
 
   const { atBottom, scrollToBottom } = useScrollToBottom(mainDivRef);
 
@@ -160,6 +161,51 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   };
 
   useActionOnScrollTop(mainDivRef, sentinelDivRef, scrollMeta, isLoadingOlderMsgsRef, groupData?.messageData.messages, getScrollMessages);
+
+  // FIXME: currently sends many duplicates
+  function addMsgToRead(msgId: number) {
+    const debounce = new EffectDebounce(1000);
+    debounce.start(() => {
+      if (!groupData || !mainSocket) return;
+      const msgIds = Array.from(msgstoReadRef.current.keys());
+      console.log(msgIds);
+      mainSocket.emit('group:read_msg', { groupId: groupData.meta.id, messageIds: msgIds }, () => {
+        msgstoReadRef.current.clear();
+      });
+    });
+
+    msgstoReadRef.current.set(msgId, debounce);
+    console.log(msgstoReadRef.current);
+    return debounce;
+  }
+
+  useLayoutEffect(() => {
+    if (!groupData || !mainDivRef.current) return;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const intersect = entry.isIntersecting;
+        const msgIdStr = (entry.target as HTMLElement).dataset.msgId;
+        if (!msgIdStr) continue;
+
+        const msgId = Number(msgIdStr);
+        if (intersect &&
+          (groupData.messageData.messages.find(_ => _.message.id === msgId)?.reads.some(read => read.readByUserId) ?? false) == false) {
+          addMsgToRead(msgId);
+        }
+        else {
+          msgstoReadRef.current.get(msgId)?.stop();
+          msgstoReadRef.current.delete(msgId);
+        }
+      }
+    });
+
+    mainDivRef.current.querySelectorAll(".other-user-msg").forEach(msg => {
+      observer.observe(msg);
+    });
+
+
+    return () => observer.disconnect();
+  }, [groupData]);
 
   // Scroll to Bottom after receiving data
   useLayoutEffect(() => {

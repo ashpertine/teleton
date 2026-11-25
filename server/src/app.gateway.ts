@@ -129,6 +129,10 @@ export class AppGateway implements OnGatewayInit {
     const userId: number = (client.data.user as SafeUser).id;
     const { groupId, messageIds } = data;
     await this.messageService.setMessagesAsRead(groupId, userId, messageIds);
+
+    return {
+      messageIds
+    }
   }
 
   private typingCommon(typingStart: boolean = true, client: Socket, data: any) {
