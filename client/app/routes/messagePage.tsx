@@ -143,7 +143,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { atBottom, scrollToBottom } = useMsgPageScrollBottomBehavior(groupData, initLoading, mainDivRef);
   const { usersTyping } = useMsgSocketListeners(groupData, setGroupData, loaderData, activeInChatRef, mainSocket);
   useActionOnScrollTop(groupData?.messageData.messages, mainDivRef, sentinelDivRef, scrollMeta, isLoadingOlderMsgsRef, getScrollMessages);
-  useTypingIndicator(groupData, messageValue, isTypingRef, typingDebounceRef, mainSocket)
+  useTypingIndicator(groupData, messageValue, isTypingRef, typingDebounceRef, mainSocket);
   useReadMsg(groupData, msgsToReadRef, mainDivRef, mainSocket);
 
   if (initLoading) {
