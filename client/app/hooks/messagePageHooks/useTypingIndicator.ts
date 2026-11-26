@@ -13,9 +13,8 @@ export function useTypingIndicator(groupData: GetGroupData | null, messageValue:
     }
 
     typingDebounceRef.current.start(() => {
-      mainSocket.emit('group:type_stop', { groupId: groupData.meta.id }, () => {
-        isTypingRef.current = false;
-      });
+      mainSocket.emit('group:type_stop', { groupId: groupData.meta.id });
+      isTypingRef.current = false;
     })
     return () => typingDebounceRef.current.stop();
   }, [messageValue]);

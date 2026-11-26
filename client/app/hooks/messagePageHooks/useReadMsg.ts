@@ -6,7 +6,7 @@ export function useReadMsg(groupData: GetGroupData | null, msgsToReadRef: RefObj
   useLayoutEffect(() => {
     if (!groupData || !mainDivRef.current || !mainSocket) return;
     const observer = new IntersectionObserver((entries) => {
-      if(!mainSocket) return;
+      if (!mainSocket) return;
       for (const entry of entries) {
         const intersect = entry.isIntersecting;
         const msgIdStr = (entry.target as HTMLElement).dataset.msgId;
@@ -22,8 +22,11 @@ export function useReadMsg(groupData: GetGroupData | null, msgsToReadRef: RefObj
         }
       }
 
-      if(msgsToReadRef.current.size > 0)
-        mainSocket.emit("group:read_msg", { groupId: groupData.meta.id, messageIds: Array.from(msgsToReadRef.current)})
+      if (msgsToReadRef.current.size > 0) {
+        mainSocket.emit("group:read_msg", { groupId: groupData.meta.id, messageIds: Array.from(msgsToReadRef.current) }, () => {
+          msgsToReadRef.current.clear();
+        })
+      }
     });
 
     mainDivRef.current.querySelectorAll(".other-user-msg").forEach(msg => {

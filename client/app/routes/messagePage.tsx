@@ -88,7 +88,9 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     setMessageValue("");
 
     mainSocket.emit("group:new_msg", { messageValue: tempMessageVal, userId: user.id, groupId: groupData!.meta.id });
-    mainSocket.emit("group:type_stop", { groupId: groupData!.meta.id })
+    mainSocket.emit("group:type_stop", { groupId: groupData!.meta.id }, () => {
+      isTypingRef.current = false;
+    });
   }
 
   function acceptInvite() {
@@ -138,8 +140,8 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       setLoadingOlderMsgs(false);
     }
   };
-  
-  const {groupState } = useGroupState(groupData, setError);
+
+  const { groupState } = useGroupState(groupData, setError);
   const { atBottom, scrollToBottom } = useMsgPageScrollBottomBehavior(groupData, initLoading, mainDivRef);
   const { usersTyping } = useMsgSocketListeners(groupData, setGroupData, loaderData, activeInChatRef, mainSocket);
   useActionOnScrollTop(groupData?.messageData.messages, mainDivRef, sentinelDivRef, scrollMeta, isLoadingOlderMsgsRef, getScrollMessages);

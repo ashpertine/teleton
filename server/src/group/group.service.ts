@@ -60,7 +60,6 @@ export class GroupService {
   async insertDm(fromUserId: number, toUserId: number, inviteMsg: string | null) {
     if (fromUserId === toUserId) throw new HttpException("Cannot DM yourself!", HttpStatus.BAD_REQUEST);
     const dmKey = `${Math.min(fromUserId, toUserId)}:${Math.max(fromUserId, toUserId)}`;
-
     try {
       const created = await this.db.transaction(async (tx) => {
         const created = (await tx.insert(group).values({ name: null, is_dm: true, dm_key: dmKey }).onConflictDoNothing({ target: group.dm_key }).returning())[0];
