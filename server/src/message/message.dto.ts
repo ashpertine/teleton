@@ -1,4 +1,4 @@
-import { IsNumber, IsDefined, IsNotEmpty, IsString, IsArray } from "class-validator";
+import { IsNumber, IsDefined, IsNotEmpty, IsString, IsArray, ArrayNotEmpty } from "class-validator";
 
 export class NewMessageDto {
   @IsDefined()
@@ -20,7 +20,7 @@ export class ReadMessageDto {
   @IsNumber()
   groupId: number
 
-  @IsNotEmpty()
+  @ArrayNotEmpty()
   @IsArray()
   @IsNumber({}, { each: true })
   messageIds: number[]

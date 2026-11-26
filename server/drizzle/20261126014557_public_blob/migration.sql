@@ -1,0 +1,3 @@
+ALTER TABLE "read_message" ALTER COLUMN "readByUserId" SET NOT NULL;--> statement-breakpoint
+ALTER TABLE "read_message" ALTER COLUMN "messageId" SET NOT NULL;--> statement-breakpoint
+ALTER TABLE "read_message" DROP CONSTRAINT "read_message_readByUserId_user_id_fkey", ADD CONSTRAINT "read_message_readByUserId_user_id_fkey" FOREIGN KEY ("readByUserId") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;

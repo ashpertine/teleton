@@ -72,7 +72,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
   // others
   const typingDebounceRef = useRef(new EffectDebounce(1000));
-  const msgstoReadRef = useRef(new Map<number, EffectDebounce>());
+  const msgsToReadRef = useRef(new Set<number>());
 
   const { atBottom, scrollToBottom } = useScrollToBottom(mainDivRef);
 
@@ -162,26 +162,10 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
 
   useActionOnScrollTop(mainDivRef, sentinelDivRef, scrollMeta, isLoadingOlderMsgsRef, groupData?.messageData.messages, getScrollMessages);
 
-  // FIXME: currently sends many duplicates
-  function addMsgToRead(msgId: number) {
-    const debounce = new EffectDebounce(1000);
-    debounce.start(() => {
-      if (!groupData || !mainSocket) return;
-      const msgIds = Array.from(msgstoReadRef.current.keys());
-      console.log(msgIds);
-      mainSocket.emit('group:read_msg', { groupId: groupData.meta.id, messageIds: msgIds }, () => {
-        msgstoReadRef.current.clear();
-      });
-    });
-
-    msgstoReadRef.current.set(msgId, debounce);
-    console.log(msgstoReadRef.current);
-    return debounce;
-  }
-
   useLayoutEffect(() => {
     if (!groupData || !mainDivRef.current) return;
     const observer = new IntersectionObserver((entries) => {
+      if(!mainSocket) return;
       for (const entry of entries) {
         const intersect = entry.isIntersecting;
         const msgIdStr = (entry.target as HTMLElement).dataset.msgId;
@@ -190,19 +174,20 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
         const msgId = Number(msgIdStr);
         if (intersect &&
           (groupData.messageData.messages.find(_ => _.message.id === msgId)?.reads.some(read => read.readByUserId) ?? false) == false) {
-          addMsgToRead(msgId);
+          msgsToReadRef.current.add(msgId);
         }
         else {
-          msgstoReadRef.current.get(msgId)?.stop();
-          msgstoReadRef.current.delete(msgId);
+          msgsToReadRef.current.delete(msgId);
         }
       }
+
+      if(msgsToReadRef.current.size > 0)
+        mainSocket.emit("group:read_msg", { groupId: group?.meta.id, messageIds: Array.from(msgsToReadRef.current)})
     });
 
     mainDivRef.current.querySelectorAll(".other-user-msg").forEach(msg => {
       observer.observe(msg);
     });
-
 
     return () => observer.disconnect();
   }, [groupData]);
@@ -290,13 +275,37 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       setUsersTyping(prev => usersTyping);
     }
 
+    function onReadMsgData(data: { updatedMessages: MessageWithRead[] }) {
+      if(!groupData) return;
+      const updateMsgs = (prevMessages: MessageWithRead[]) => {
+        return prevMessages.map(msgObj => {
+          const updatedMsg = data.updatedMessages.find(_ => _.message.id === msgObj.message.id);
+          if(updatedMsg) msgObj.reads = [...updatedMsg.reads]
+
+          return msgObj;
+        });
+      }
+
+      setGroupData(prev => 
+        prev && {
+          ...prev,
+          messageData: {
+            ...prev.messageData,
+            messages: updateMsgs(prev.messageData.messages)
+          }
+        }
+      )
+    }
+
     mainSocket.on('group:new_grp_data', onNewGrpData);
     mainSocket.on('group:new_msg_data', onNewMsgData);
     mainSocket.on('group:user_typing_data', onUserTypingData);
+    mainSocket.on('group:read_msg_data', onReadMsgData);
     return () => {
       mainSocket.off('group:new_grp_data', onNewGrpData);
       mainSocket.off('group:new_msg_data', onNewMsgData);
       mainSocket.off('group:user_typing_data', onUserTypingData);
+      mainSocket.off('group:read_msg_data', onReadMsgData);
     }
   }, [groupData]);
 
@@ -318,9 +327,9 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       <div className="flex flex-col h-full gap-2 w-full">
         <div className="flex-1 flex flex-col gap-2 min-w-70 ">
           <div ref={sentinelDivRef} id="scroll-sentinel" className="h-px w-full"></div>
-          {Array.from(dateGroupedMessages.keys()).map((dateNum: number) => (
-            <MessageGroup key={`message-group-${dateNum}`} messages={dateGroupedMessages.get(dateNum)!} dateNum={String(dateNum)} />
-          ))}
+          {groupData ? Array.from(dateGroupedMessages.keys()).map((dateNum: number) => (
+            <MessageGroup key={`message-group-${dateNum}`} messages={dateGroupedMessages.get(dateNum)!} isDm={groupData.meta.is_dm} dateNum={String(dateNum)} />
+          )) : null}
         </div>
         <div className="sticky bottom-0 w-full">
           {!atBottom ? <div className="absolute bottom-full flex w-full justify-center">

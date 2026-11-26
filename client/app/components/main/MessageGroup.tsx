@@ -4,7 +4,7 @@ import type { UserContext } from "~/routes/routeGuards/common";
 import { MessageBubble } from "./MessageBubble";
 import formatDate from "../helpers/date";
 
-export function MessageGroup({ messages, dateNum }: { messages: MessageWithRead[], dateNum: string }) {
+export function MessageGroup({ messages, isDm, dateNum }: { messages: MessageWithRead[], isDm: boolean, dateNum: string }) {
   const { user } = useOutletContext<UserContext>();
   return <div>
     <div className="text-center my-2 sticky top-5">
@@ -21,6 +21,7 @@ export function MessageGroup({ messages, dateNum }: { messages: MessageWithRead[
           isOwner={messageObj.message.userId === user!.id}
           datetime={messageObj.message.editedAt}
           reads={messageObj.reads}
+          isDm={isDm}
         />
       ))}
     </div>

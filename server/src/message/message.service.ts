@@ -33,7 +33,7 @@ export class MessageService {
     }
   }
 
-  async setMessagesAsRead(groupId: number, userId: number, messageIds: number[]) {
+  async setMessagesAsRead(groupId: number, userId: number, messageIds: number[]): Promise<MessageWithRead[]> {
     try {
       await this.groupAccessService.handleGroupAccess(userId, groupId);
       const now = new Date();
@@ -44,7 +44,8 @@ export class MessageService {
 
       await this.db.insert(readMessage).values(messageIds.map(mId => { return { readByUserId: userId, messageId: mId, readAt: now } }));
 
-      return messageIds;
+      const updatedMessages = await this.findMessagesByGroup(groupId, messageIds.length, null, messageIds);
+      return updatedMessages;
     } catch (error) {
       if (error instanceof DrizzleQueryError && error.cause instanceof DatabaseError && error.cause.code === "23505") {
         throw new HttpException("A user has already read this message.", HttpStatus.BAD_REQUEST);
@@ -66,18 +67,13 @@ export class MessageService {
     }
   }
 
-  async findMessagesByGroup(groupId: number, limit: number, nextCursor: number | null, date?: Date): Promise<MessageWithRead[]> {
-    const start = date ?? null;
-    const end = start ? new Date(start) : null;
-    start?.setHours(0, 0, 0, 0);
-    end?.setHours(23, 59, 59, 999);
-
+  async findMessagesByGroup(groupId: number, limit: number, nextCursor: number | null, messageIds: number[] = []): Promise<MessageWithRead[]> {
     const messageResults = (await this.db.select().from(message)
       .leftJoin(readMessage, eq(message.id, readMessage.messageId))
       .where(
         and(
           eq(message.groupId, groupId),
-          date && start && end ? and(gte(message.createdAt, start), lt(message.createdAt, end)) : undefined,
+          messageIds.length > 0 ? inArray(message.id, messageIds) : undefined,
           nextCursor ? lt(message.id, nextCursor) : undefined
         ))
       .orderBy(desc(message.createdAt))

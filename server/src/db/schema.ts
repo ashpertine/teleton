@@ -1,5 +1,4 @@
-import { primaryKey } from "drizzle-orm/cockroach-core";
-import { boolean, integer, pgTable, pgEnum, timestamp, varchar, foreignKey } from "drizzle-orm/pg-core";
+import { boolean, primaryKey, integer, pgTable, pgEnum, timestamp, varchar, foreignKey } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum('role', ['admin', 'member', 'invited', 'left']);
 export type Role = (typeof roleEnum.enumValues)[number];
@@ -72,8 +71,8 @@ export const message = pgTable("message", {
 export type Message = typeof message.$inferSelect;
 
 export const readMessage = pgTable("read_message", {
-  readByUserId: integer().references(() => user.id, { onDelete: "set null", onUpdate: "cascade" }), // user that read the message
-  messageId: integer().references(() => message.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  readByUserId: integer().notNull().references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }), // user that read the message
+  messageId: integer().notNull().references(() => message.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
   readAt: timestamp()
 }, (table) => [
   primaryKey({ columns: [table.readByUserId, table.messageId] })

@@ -62,6 +62,7 @@ export class AppGateway implements OnGatewayInit {
       newGrpData: "group:new_grp_data",
       newMsgData: 'group:new_msg_data',
       typingData: 'group:user_typing_data',
+      readMsgData: 'group:read_msg_data'
     }
   }
 
@@ -105,7 +106,7 @@ export class AppGateway implements OnGatewayInit {
     });
     return {
       group: groupData
-    }
+    };
   }
 
   @SubscribeMessage("group:new_msg")
@@ -121,18 +122,22 @@ export class AppGateway implements OnGatewayInit {
 
     return {
       newMessage,
-    }
+    };
   }
 
   @SubscribeMessage("group:read_msg")
   async readMessages(@MessageBody() data: ReadMessageDto, @ConnectedSocket() client: Socket) {
     const userId: number = (client.data.user as SafeUser).id;
     const { groupId, messageIds } = data;
-    await this.messageService.setMessagesAsRead(groupId, userId, messageIds);
+    const updatedMessages = await this.messageService.setMessagesAsRead(groupId, userId, messageIds);
+
+    this.server.to(getRoomName(groupId)).emit(this.events.readMsgData!, {
+      updatedMessages
+    });
 
     return {
-      messageIds
-    }
+      updatedMessages
+    };
   }
 
   private typingCommon(typingStart: boolean = true, client: Socket, data: any) {
