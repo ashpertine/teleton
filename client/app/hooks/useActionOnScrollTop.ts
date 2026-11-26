@@ -6,11 +6,11 @@ export type PreviousScrollMeta = {
 }
 
 export function useActionOnScrollTop(
+  data: unknown[]| undefined,
   mainDivRef: RefObject<HTMLDivElement | null>,
   divRef: RefObject<HTMLDivElement | null>,
   previousScroll: RefObject<PreviousScrollMeta | null>, // scroll metadata from the previous render for preserving scroll position
   isLoadingRef: RefObject<boolean>,
-  data: unknown[]| undefined,
   callback: (...args: unknown[]) => Promise<unknown>
 ) {
   const callbackRef = useRef(callback);

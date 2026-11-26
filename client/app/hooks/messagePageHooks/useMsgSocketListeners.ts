@@ -1,0 +1,89 @@
+import { useEffect, useState, type RefObject } from "react";
+import type { GetGroupData, MessageWithRead } from "../../../types/api";
+import type { Socket } from "socket.io-client";
+import type { MessagePageLoaderProps } from "../../../types/pages";
+import { useOutletContext } from "react-router";
+import type { UserContext } from "~/routes/routeGuards/common";
+
+export function useMsgSocketListeners(groupData: GetGroupData | null, 
+  setGroupData: React.Dispatch<React.SetStateAction<GetGroupData | null>>,
+  loaderData: MessagePageLoaderProps,
+  activeInChatRef: RefObject<boolean>,
+  mainSocket: Socket | null) {
+
+  const [usersTyping, setUsersTyping] = useState<number[]>([]);
+  const { user } = useOutletContext<UserContext>();
+
+    // Enter room
+  useEffect(() => {
+    activeInChatRef.current = false;
+  }, [loaderData]);
+
+  useEffect(() => {
+    if (activeInChatRef.current || (!mainSocket || !groupData)) return;
+    mainSocket.emit('group:active', { groupId: groupData.meta.id });
+    activeInChatRef.current = true;
+  }, [groupData]);
+
+  // Activate socket listeners for the messaging page.
+  useEffect(() => {
+    if ((!mainSocket || !groupData)) return;
+    function onNewGrpData(data: { group: GetGroupData }) {
+      setGroupData(() => data.group);
+    }
+
+    function onNewMsgData(data: { newMessage: MessageWithRead }) {
+      setGroupData(prev => {
+        const messages = [...prev!.messageData.messages, data.newMessage]
+        const newGroupData = {
+          ...prev,
+          messageData: {
+            ...prev!.messageData,
+            messages
+          }
+        } as GetGroupData;
+        return newGroupData;
+      });
+    }
+
+    function onUserTypingData(data: { usersTyping: number[], isTyping: boolean }) {
+      const usersTyping = data.usersTyping.filter(id => id !== user!.id);
+      setUsersTyping(prev => usersTyping);
+    }
+
+    function onReadMsgData(data: { updatedMessages: MessageWithRead[] }) {
+      if(!groupData) return;
+      const updateMsgs = (prevMessages: MessageWithRead[]) => {
+        return prevMessages.map(msgObj => {
+          const updatedMsg = data.updatedMessages.find(_ => _.message.id === msgObj.message.id);
+          if(updatedMsg) msgObj.reads = [...updatedMsg.reads]
+
+          return msgObj;
+        });
+      }
+
+      setGroupData(prev => 
+        prev && {
+          ...prev,
+          messageData: {
+            ...prev.messageData,
+            messages: updateMsgs(prev.messageData.messages)
+          }
+        }
+      )
+    }
+
+    mainSocket.on('group:new_grp_data', onNewGrpData);
+    mainSocket.on('group:new_msg_data', onNewMsgData);
+    mainSocket.on('group:user_typing_data', onUserTypingData);
+    mainSocket.on('group:read_msg_data', onReadMsgData);
+    return () => {
+      mainSocket.off('group:new_grp_data', onNewGrpData);
+      mainSocket.off('group:new_msg_data', onNewMsgData);
+      mainSocket.off('group:user_typing_data', onUserTypingData);
+      mainSocket.off('group:read_msg_data', onReadMsgData);
+    }
+  }, [groupData]);
+
+  return { usersTyping, setUsersTyping };
+}

@@ -1,0 +1,35 @@
+import { useLayoutEffect, type RefObject } from "react";
+import type { GetGroupData } from "../../../types/api";
+import type { Socket } from "socket.io-client";
+
+export function useReadMsg(groupData: GetGroupData | null, msgsToReadRef: RefObject<Set<number>>, mainDivRef: RefObject<HTMLDivElement | null>, mainSocket: Socket | null) {
+  useLayoutEffect(() => {
+    if (!groupData || !mainDivRef.current || !mainSocket) return;
+    const observer = new IntersectionObserver((entries) => {
+      if(!mainSocket) return;
+      for (const entry of entries) {
+        const intersect = entry.isIntersecting;
+        const msgIdStr = (entry.target as HTMLElement).dataset.msgId;
+        if (!msgIdStr) continue;
+
+        const msgId = Number(msgIdStr);
+        if (intersect &&
+          (groupData.messageData.messages.find(_ => _.message.id === msgId)?.reads.some(read => read.readByUserId) ?? false) == false) {
+          msgsToReadRef.current.add(msgId);
+        }
+        else {
+          msgsToReadRef.current.delete(msgId);
+        }
+      }
+
+      if(msgsToReadRef.current.size > 0)
+        mainSocket.emit("group:read_msg", { groupId: groupData.meta.id, messageIds: Array.from(msgsToReadRef.current)})
+    });
+
+    mainDivRef.current.querySelectorAll(".other-user-msg").forEach(msg => {
+      observer.observe(msg);
+    });
+
+    return () => observer.disconnect();
+  }, [groupData]);
+}

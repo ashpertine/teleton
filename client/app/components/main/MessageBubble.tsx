@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Eye } from "lucide-react";
 import formatDate from "../helpers/date";
 import type { ReadMessage } from "../../../types/api";
 
@@ -14,9 +15,9 @@ type MessageBubbleProps = {
 function MessageContent({ id, text, isOwner, datetime, reads, isDm = false }: MessageBubbleProps) {
   return <>
     <p className="wrap-break-word">{text}</p>
-    <div className="flex justify-between gap-4">
+    <div className="flex justify-between items-center gap-4">
       {isOwner && reads.length > 0 ?
-        isDm ? <span>R: {formatDate(reads[0]!.readAt, false, true)}</span> : <span></span>
+        isDm ? <Eye className="text-sm text-mist-300" size={16}/> : <span></span>
         : null}
       <span className={`${isOwner ? "text-emerald-50" : "text-mist-300"} text-sm ml-auto`}>{datetime}</span>
     </div>
