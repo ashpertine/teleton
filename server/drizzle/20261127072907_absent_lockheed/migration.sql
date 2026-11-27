@@ -1,0 +1,1 @@
+ALTER TABLE "message" ADD COLUMN "deleted" boolean DEFAULT false NOT NULL;

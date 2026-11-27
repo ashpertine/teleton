@@ -63,7 +63,8 @@ export const message = pgTable("message", {
   attachmentUrl: varchar(),
   createdAt: timestamp().defaultNow().notNull(),
   editedAt: timestamp().defaultNow().notNull(),
-  editRevisions: integer().notNull().default(0)
+  editRevisions: integer().notNull().default(0),
+  deleted: boolean().notNull().default(false)
 }, (table) => [
   foreignKey({ columns: [table.userId, table.groupId], foreignColumns: [groupUser.userId, groupUser.groupId], name: "message_group_fk" })
 ]);

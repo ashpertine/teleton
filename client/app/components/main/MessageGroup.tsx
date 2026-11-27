@@ -1,10 +1,22 @@
-import { useOutlet, useOutletContext } from "react-router";
+import { useOutletContext } from "react-router";
 import type { MessageWithRead } from "../../../types/api";
 import type { UserContext } from "~/routes/routeGuards/common";
 import { MessageBubble } from "./MessageBubble";
 import formatDate from "../helpers/date";
 
-export function MessageGroup({ messages, isDm, dateNum, editMode, setEditMode }: { messages: MessageWithRead[], isDm: boolean, dateNum: string, editMode: number | null, setEditMode: React.Dispatch<React.SetStateAction<number | null>> }) {
+type MessageGroupProps = { 
+  messages: MessageWithRead[],
+  isDm: boolean,
+  dateNum: string,
+  editMode: number | null, 
+  setEditMode: React.Dispatch<React.SetStateAction<number | null>>,
+  editMessageValue: string,
+  setEditMessageValue: React.Dispatch<React.SetStateAction<string>>,
+  onSave: (messageId: number) => unknown,
+  onDelete: (messageId: number) => unknown,
+}
+
+export function MessageGroup({ messages, isDm, dateNum, editMode, setEditMode, editMessageValue, setEditMessageValue, onSave, onDelete }: MessageGroupProps) {
   const { user } = useOutletContext<UserContext>();
   return <div>
     <div className="text-center my-2 sticky z-20 top-5">
@@ -24,6 +36,10 @@ export function MessageGroup({ messages, isDm, dateNum, editMode, setEditMode }:
           isDm={isDm}
           editMode={editMode}
           setEditMode={setEditMode}
+          editMessageValue={editMessageValue}
+          setEditMessageValue={setEditMessageValue}
+          onSave={onSave}
+          onDelete={onDelete}
         />
       ))}
     </div>

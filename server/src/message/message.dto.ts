@@ -14,7 +14,6 @@ export class NewMessageDto {
   messageValue: string
 }
 
-// TODO: add read receipts
 export class ReadMessageDto {
   @IsDefined()
   @IsNumber()
@@ -24,4 +23,28 @@ export class ReadMessageDto {
   @IsArray()
   @IsNumber({}, { each: true })
   messageIds: number[]
+}
+
+export class EditMessageDto {
+  @IsDefined()
+  @IsNumber()
+  messageId: number
+
+  @IsDefined()
+  @IsNumber()
+  groupId: number
+
+  @IsNotEmpty()
+  @IsString()
+  messageValue: string
+}
+
+export class DeleteMessageDto {
+    @IsDefined()
+  @IsNumber()
+  messageId: number
+
+  @IsDefined()
+  @IsNumber()
+  groupId: number
 }

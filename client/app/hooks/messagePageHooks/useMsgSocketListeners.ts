@@ -32,9 +32,9 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
       setGroupData(() => data.group);
     }
 
-    function onNewMsgData(data: { newMessage: MessageWithRead }) {
+    function onNewMsgData(data: { message: MessageWithRead }) {
       setGroupData(prev => {
-        const messages = [...prev!.messageData.messages, data.newMessage]
+        const messages = [...prev!.messageData.messages, data.message]
         const newGroupData = {
           ...prev,
           messageData: {
@@ -73,13 +73,41 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
       )
     }
 
+    function onEditMsgData(data: { message: MessageWithRead }) {
+      const updatedMsgObj = data.message;
+      setGroupData(prev => {
+        const messages = [...prev!.messageData.messages];
+        const updatedMessages = messages.map(msgObj => {
+          if(msgObj.message.id === updatedMsgObj.message.id) return updatedMsgObj;
+          return msgObj;
+        });
+
+        const newGroupData = {
+          ...prev,
+          messageData: {
+            ...prev!.messageData,
+            updatedMessages
+          }
+        } as GetGroupData;
+        return newGroupData;
+      });
+    }
+
+    function onDeleteMsgData(data: { message: MessageWithRead }) {
+      return onEditMsgData(data);
+    }
+
     mainSocket.on('group:new_grp_data', onNewGrpData);
     mainSocket.on('group:new_msg_data', onNewMsgData);
+    mainSocket.on('group:edit_msg_data', onEditMsgData);
+    mainSocket.on('group:delete_msg_data', onDeleteMsgData);
     mainSocket.on('group:user_typing_data', onUserTypingData);
     mainSocket.on('group:read_msg_data', onReadMsgData);
     return () => {
       mainSocket.off('group:new_grp_data', onNewGrpData);
       mainSocket.off('group:new_msg_data', onNewMsgData);
+      mainSocket.on('group:edit_msg_data', onEditMsgData);
+      mainSocket.on('group:delete_msg_data', onDeleteMsgData);
       mainSocket.off('group:user_typing_data', onUserTypingData);
       mainSocket.off('group:read_msg_data', onReadMsgData);
     }

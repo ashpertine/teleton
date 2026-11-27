@@ -41,17 +41,32 @@ export class MessageService {
     }
   }
 
-  async updateMessage(userId: number, messageId: number, content: string): Promise<MessageWithRead> {
+  async updateMessage(userId: number, messageId: number, content: string, deleted: boolean = false): Promise<MessageWithRead> {
     if (content === "") throw new HttpException("Content should not be empty", HttpStatus.BAD_REQUEST);
+    const now = new Date();
     const foundMessage = this.validateAndReturnMessage((await this.db.select().from(message).where(eq(message.id, messageId)).limit(1))[0] ?? null, userId);
     const { grpUser } = await this.groupAccessService.handleGroupAccess(userId, foundMessage.groupId!);
     if (grpUser.role === "invited")
-      throw new HttpException("You need to accept the invitation before you can send messages.", HttpStatus.BAD_REQUEST);
+      throw new HttpException("You need to accept the invitation before you can modify messages.", HttpStatus.BAD_REQUEST);
 
-    const updatedMessage = this.validateAndReturnMessage((await this.db.update(message).set({ content: content }).where(eq(message.id, messageId)).returning({ id: message.id, groupId: message.groupId }))[0] as Message, userId);
-    const foundMessageWithRead = (await this.findMessagesByGroup(updatedMessage.groupId, 1, null, [foundMessage.id]))[0]
-    if (!foundMessageWithRead) throw new HttpException("Message not found!", HttpStatus.NOT_FOUND);
-    return foundMessageWithRead;
+    const updatedMessage = await this.db.transaction(async (tx) => {
+      const um = this.validateAndReturnMessage((await tx.update(message).set({ content: deleted ? "" : content, editedAt: now, editRevisions: foundMessage.editRevisions + 1, deleted })
+      .where(eq(message.id, messageId)).returning({ id: message.id, groupId: message.groupId }))[0] as Message, userId);
+
+      const updatedMessageWithRead = (await this.findMessagesByGroup(um.groupId, 1, null, [foundMessage.id]))[0]
+      if (!updatedMessageWithRead) throw new HttpException("Message not found!", HttpStatus.NOT_FOUND);
+
+      // delete all read records
+      if(deleted) await this.db.delete(readMessage).where(eq(readMessage.messageId, messageId));
+      return updatedMessageWithRead;
+    });
+
+    return updatedMessage;
+  }
+
+  // soft delete: only the content is deleted
+  async deleteMessage(userId: number, messageId: number): Promise<MessageWithRead> {
+    return await this.updateMessage(userId, messageId, "", true);
   }
 
   async setMessagesAsRead(groupId: number, userId: number, messageIds: number[]): Promise<MessageWithRead[]> {

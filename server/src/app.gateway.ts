@@ -2,7 +2,7 @@ import { ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect,
 import { UnauthorizedException, UseFilters } from "@nestjs/common";
 import { AuthService } from "./auth/auth.service.ts";
 import { HttpToWsExceptionFilter } from "./filters/httpToWs.ts";
-import { NewMessageDto, ReadMessageDto } from "./message/message.dto.ts";
+import { DeleteMessageDto, EditMessageDto, NewMessageDto, ReadMessageDto } from "./message/message.dto.ts";
 import { JoinGroupDto } from "./group/group.dto.ts";
 import { GroupService } from "./group/group.service.ts";
 import { Socket, Server } from "socket.io";
@@ -61,6 +61,8 @@ export class AppGateway implements OnGatewayInit {
     this.events = {
       newGrpData: "group:new_grp_data",
       newMsgData: 'group:new_msg_data',
+      editMsgData: 'group:edit_msg_data',
+      deleteMsgData: 'group:delete_msg_data',
       typingData: 'group:user_typing_data',
       readMsgData: 'group:read_msg_data'
     }
@@ -115,21 +117,54 @@ export class AppGateway implements OnGatewayInit {
     const { messageValue, groupId } = data;
     if (!client.rooms.has(getRoomName(groupId))) return;
 
-    const newMessage = await this.messageService.insertNewMessage(userId, groupId, messageValue);
+    const message = await this.messageService.insertNewMessage(userId, groupId, messageValue);
     this.server.to(getRoomName(groupId)).emit(this.events.newMsgData!, {
-      newMessage,
+      message,
     });
 
     return {
-      newMessage,
+      message,
     };
   }
 
+  @SubscribeMessage("group:edit_msg")
+  async editMessage(@MessageBody() data: EditMessageDto, @ConnectedSocket() client: Socket) {
+    const userId: number = (client.data.user as SafeUser).id;
+    const { messageValue, messageId, groupId } = data;
+    if (!client.rooms.has(getRoomName(groupId))) return;
+
+    const message = await this.messageService.updateMessage(userId, messageId, messageValue);
+    this.server.to(getRoomName(groupId)).emit(this.events.editMsgData!, {
+      message
+    });
+
+    return {
+      message
+    }
+  }
+
+  @SubscribeMessage("group:delete_msg")
+  async deleteMessage(@MessageBody() data: DeleteMessageDto, @ConnectedSocket() client: Socket) {
+    const userId: number = (client.data.user as SafeUser).id;
+    const { messageId, groupId } = data;
+    if (!client.rooms.has(getRoomName(groupId))) return;
+
+    const message = await this.messageService.deleteMessage(userId, messageId);
+    this.server.to(getRoomName(groupId)).emit(this.events.deleteMsgData!, {
+      message
+    });
+
+    return {
+      message 
+    }
+  }
+ 
   @SubscribeMessage("group:read_msg")
   async readMessages(@MessageBody() data: ReadMessageDto, @ConnectedSocket() client: Socket) {
     const userId: number = (client.data.user as SafeUser).id;
     const { groupId, messageIds } = data;
     const updatedMessages = await this.messageService.setMessagesAsRead(groupId, userId, messageIds);
+    if (!client.rooms.has(getRoomName(groupId))) return;
 
     this.server.to(getRoomName(groupId)).emit(this.events.readMsgData!, {
       updatedMessages

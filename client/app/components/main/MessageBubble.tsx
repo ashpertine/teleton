@@ -11,17 +11,22 @@ type MessageBubbleProps = {
   reads: ReadMessage[],
   isDm?: boolean,
   editMode: number | null,
-  setEditMode: React.Dispatch<React.SetStateAction<number | null>>
+  setEditMode: React.Dispatch<React.SetStateAction<number | null>>,
+  editMessageValue: string,
+  setEditMessageValue: React.Dispatch<React.SetStateAction<string>>,
+  onSave?: (messageId: number) => unknown,
+  onDelete?: (messageId: number) => unknown,
 }
 
-function MessageContent({ id, text, isOwner, editMode, setEditMode, datetime, reads, isDm = false }: MessageBubbleProps) {
+function MessageContent({ id, text, isOwner, editMode, setEditMode, editMessageValue, setEditMessageValue, datetime, reads, isDm = false }: MessageBubbleProps) {
   return editMode === id ? <>
     <textarea
       autoFocus
-      defaultValue={text}
+      value={editMessageValue}
       rows={1}
-      onFocus={(e) => e.currentTarget.setSelectionRange(text.length, text.length)}
-      onKeyDown={(e) => { if (e.key === "Escape") setEditMode(null) }}
+      onFocus={(e) => e.currentTarget.setSelectionRange(editMessageValue.length, editMessageValue.length)}
+      onKeyDown={(e) => { if(e.key === "Escape") setEditMode(null)} }
+      onChange={(e) => setEditMessageValue(e.target.value) }
       className="block w-full resize-none rounded-xl bg-black/20 px-3 py-2 text-mist-50 placeholder:text-mist-100 outline-none ring-1 ring-mist-200 focus:ring-mist-300 transition-shadow field-sizing-content max-h-48 overflow-y-auto"
     />
     <div className="flex items-center justify-between mt-2">
@@ -42,7 +47,7 @@ function MessageContent({ id, text, isOwner, editMode, setEditMode, datetime, re
   </>
 }
 
-export function MessageBubble({ id, text, isOwner, editMode, setEditMode, datetime, reads, isDm = false }: MessageBubbleProps) {
+export function MessageBubble({ id, text, isOwner, editMode, setEditMode, editMessageValue, setEditMessageValue, datetime, reads, isDm = false, onSave, onDelete }: MessageBubbleProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [showAbove, setShowAbove] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -64,7 +69,7 @@ export function MessageBubble({ id, text, isOwner, editMode, setEditMode, dateti
 
   function enterEditMode() {
     setMenuOpen(false);
-    setEditMode && setEditMode(id);
+    setEditMode(id);
   }
 
   const baseStyle = "inline-block p-2.5 rounded-[20px] text-sm min-w-30 max-w-45 xl:text-base md:max-w-70 lg:max-w-100 xl:max-w-120";
@@ -74,7 +79,18 @@ export function MessageBubble({ id, text, isOwner, editMode, setEditMode, dateti
     data-msg-id={id}
     onClick={isOwner ? () => { if (editMode !== id) setMenuOpen(!menuOpen) } : undefined}
   >
-    <MessageContent text={text} isOwner={isOwner} datetime={formatDate(datetime, false, true)} reads={reads} isDm={isDm} id={id} editMode={editMode} setEditMode={setEditMode} />
+    <MessageContent
+      text={text}
+      isOwner={isOwner}
+      datetime={formatDate(datetime, false, true)}
+      reads={reads}
+      isDm={isDm}
+      id={id}
+      editMode={editMode}
+      setEditMode={setEditMode}
+      editMessageValue={editMessageValue}
+      setEditMessageValue={setEditMessageValue}
+    />
   </div>;
 
   if (!isOwner) return bubble;
