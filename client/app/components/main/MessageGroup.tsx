@@ -4,10 +4,10 @@ import type { UserContext } from "~/routes/routeGuards/common";
 import { MessageBubble } from "./MessageBubble";
 import formatDate from "../helpers/date";
 
-export function MessageGroup({ messages, isDm, dateNum }: { messages: MessageWithRead[], isDm: boolean, dateNum: string }) {
+export function MessageGroup({ messages, isDm, dateNum, editMode, setEditMode }: { messages: MessageWithRead[], isDm: boolean, dateNum: string, editMode: number | null, setEditMode: React.Dispatch<React.SetStateAction<number | null>> }) {
   const { user } = useOutletContext<UserContext>();
   return <div>
-    <div className="text-center my-2 sticky top-5">
+    <div className="text-center my-2 sticky z-20 top-5">
       <div>
         <span className="bg-mist-950 text-mist-300 border border-mist-700 shadow-sm p-2 rounded-full">{formatDate(Number(dateNum), true)}</span>
       </div>
@@ -22,6 +22,8 @@ export function MessageGroup({ messages, isDm, dateNum }: { messages: MessageWit
           datetime={messageObj.message.editedAt}
           reads={messageObj.reads}
           isDm={isDm}
+          editMode={editMode}
+          setEditMode={setEditMode}
         />
       ))}
     </div>

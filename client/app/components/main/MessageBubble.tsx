@@ -9,15 +9,27 @@ type MessageBubbleProps = {
   isOwner: boolean,
   datetime: string,
   reads: ReadMessage[],
-  isDm?: boolean
+  isDm?: boolean,
+  editMode: number | null,
+  setEditMode: React.Dispatch<React.SetStateAction<number | null>>
 }
 
-function MessageContent({ id, text, isOwner, editMode, datetime, reads, isDm = false }: MessageBubbleProps & { editMode: boolean }) {
-  return editMode ? <>
-    <textarea rows={20} cols={30} className="resize-none"></textarea>
-    <div className="flex gap-2 justify-end mt-2">
-      <button type="button" className="text-left px-3 py-2 text-sm hover:bg-red-200 bg-red-300 text-mist-900 cursor-pointer rounded-md">Cancel</button>
-      <button type="button" className="text-left px-3 py-2 text-sm hover:bg-blue-200 bg-blue-300 text-mist-900 cursor-pointer rounded-md">Save</button>
+function MessageContent({ id, text, isOwner, editMode, setEditMode, datetime, reads, isDm = false }: MessageBubbleProps) {
+  return editMode === id ? <>
+    <textarea
+      autoFocus
+      defaultValue={text}
+      rows={1}
+      onFocus={(e) => e.currentTarget.setSelectionRange(text.length, text.length)}
+      onKeyDown={(e) => { if (e.key === "Escape") setEditMode(null) }}
+      className="block w-full resize-none rounded-xl bg-black/20 px-3 py-2 text-mist-50 placeholder:text-mist-100 outline-none ring-1 ring-mist-200 focus:ring-mist-300 transition-shadow field-sizing-content max-h-48 overflow-y-auto"
+    />
+    <div className="flex items-center justify-between mt-2">
+      <span className="text-xs text-white/60 pl-1">Esc to cancel</span>
+      <div className="flex gap-1.5">
+        <button type="button" className="px-3 py-1 text-sm rounded-full text-white/80 hover:bg-white/15 transition-colors cursor-pointer" onClick={() => setEditMode(null)}>Cancel</button>
+        <button type="button" className="px-3.5 py-1 text-sm font-medium rounded-full bg-white text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer">Save</button>
+      </div>
     </div>
   </> : <>
     <p className="wrap-break-word">{text}</p>
@@ -30,9 +42,8 @@ function MessageContent({ id, text, isOwner, editMode, datetime, reads, isDm = f
   </>
 }
 
-export function MessageBubble({ id, text, isOwner, datetime, reads, isDm = false }: MessageBubbleProps) {
+export function MessageBubble({ id, text, isOwner, editMode, setEditMode, datetime, reads, isDm = false }: MessageBubbleProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [editMode, setEditMode] = useState(false);
   const [showAbove, setShowAbove] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const bubbleRef = useRef<HTMLDivElement | null>(null);
@@ -53,17 +64,17 @@ export function MessageBubble({ id, text, isOwner, datetime, reads, isDm = false
 
   function enterEditMode() {
     setMenuOpen(false);
-    setEditMode(true);
+    setEditMode && setEditMode(id);
   }
 
   const baseStyle = "inline-block p-2.5 rounded-[20px] text-sm min-w-30 max-w-45 xl:text-base md:max-w-70 lg:max-w-100 xl:max-w-120";
   const bubble = <div
     ref={bubbleRef}
-    className={`${baseStyle} ${isOwner ? "bg-emerald-600 my-msg cursor-pointer" : "bg-mist-500 other-user-msg"}`}
+    className={`${baseStyle} ${editMode === id ? "w-64 md:w-80 max-w-full" : ""} ${isOwner ? "bg-emerald-600 my-msg" : "bg-mist-500 other-user-msg"} ${editMode === id ? "" : "cursor-pointer"}`}
     data-msg-id={id}
-    onClick={isOwner ? () => { if (!editMode) setMenuOpen(!menuOpen) } : undefined}
+    onClick={isOwner ? () => { if (editMode !== id) setMenuOpen(!menuOpen) } : undefined}
   >
-    <MessageContent text={text} isOwner={isOwner} datetime={formatDate(datetime, false, true)} reads={reads} isDm={isDm} id={id} editMode={editMode} />
+    <MessageContent text={text} isOwner={isOwner} datetime={formatDate(datetime, false, true)} reads={reads} isDm={isDm} id={id} editMode={editMode} setEditMode={setEditMode} />
   </div>;
 
   if (!isOwner) return bubble;

@@ -1,7 +1,7 @@
 import { HttpException, HttpStatus, Injectable, InternalServerErrorException } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { message, ReadMessage, readMessage } from "../db/schema.ts";
+import { Message, message, ReadMessage, readMessage } from "../db/schema.ts";
 import { DatabaseError } from "pg";
 import { DrizzleQueryError, eq, desc, and, gte, lt, asc, gt, inArray } from "drizzle-orm";
 import { GroupAccessService } from "../group/group-access.service.ts";
@@ -10,6 +10,14 @@ import type { MessageData, MessageWithRead } from "../types/custom.js";
 @Injectable()
 export class MessageService {
   constructor(@InjectDrizzle() private readonly db: NodePgDatabase, private readonly groupAccessService: GroupAccessService) { }
+
+  validateAndReturnMessage(message: Message | null, userId: number) {
+    if (!message) throw new HttpException("Message not found!", HttpStatus.NOT_FOUND);
+    if (!message.userId || !message.groupId) throw new HttpException("You cannot modify this message.", HttpStatus.BAD_REQUEST);
+    if (message.userId !== userId) throw new HttpException("You are not the sender of this message.", HttpStatus.BAD_REQUEST);
+
+    return message as Omit<Message, "groupId" | "userId"> & { groupId: number, userId: number };
+  }
 
   async insertNewMessage(userId: number, groupId: number, content: string): Promise<MessageWithRead> {
     if (content === "") throw new HttpException("Content should not be empty", HttpStatus.BAD_REQUEST);
@@ -31,6 +39,19 @@ export class MessageService {
       }
       throw error;
     }
+  }
+
+  async updateMessage(userId: number, messageId: number, content: string): Promise<MessageWithRead> {
+    if (content === "") throw new HttpException("Content should not be empty", HttpStatus.BAD_REQUEST);
+    const foundMessage = this.validateAndReturnMessage((await this.db.select().from(message).where(eq(message.id, messageId)).limit(1))[0] ?? null, userId);
+    const { grpUser } = await this.groupAccessService.handleGroupAccess(userId, foundMessage.groupId!);
+    if (grpUser.role === "invited")
+      throw new HttpException("You need to accept the invitation before you can send messages.", HttpStatus.BAD_REQUEST);
+
+    const updatedMessage = this.validateAndReturnMessage((await this.db.update(message).set({ content: content }).where(eq(message.id, messageId)).returning({ id: message.id, groupId: message.groupId }))[0] as Message, userId);
+    const foundMessageWithRead = (await this.findMessagesByGroup(updatedMessage.groupId, 1, null, [foundMessage.id]))[0]
+    if (!foundMessageWithRead) throw new HttpException("Message not found!", HttpStatus.NOT_FOUND);
+    return foundMessageWithRead;
   }
 
   async setMessagesAsRead(groupId: number, userId: number, messageIds: number[]): Promise<MessageWithRead[]> {

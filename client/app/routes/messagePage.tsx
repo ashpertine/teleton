@@ -48,6 +48,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { message, group } = loaderData;
   const activeInChatRef = useRef(false);
 
+  const [editModeForId, setEditModeForId] = useState<number | null>(null);
   const [messageValue, setMessageValue] = useState("");
   const [groupData, setGroupData] = useState<GetGroupData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -167,7 +168,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
         <div className="flex-1 flex flex-col gap-2 min-w-70 ">
           <div ref={sentinelDivRef} id="scroll-sentinel" className="h-px w-full"></div>
           {groupData ? Array.from(dateGroupedMessages.keys()).map((dateNum: number) => (
-            <MessageGroup key={`message-group-${dateNum}`} messages={dateGroupedMessages.get(dateNum)!} isDm={groupData.meta.is_dm} dateNum={String(dateNum)} />
+            <MessageGroup key={`message-group-${dateNum}`} messages={dateGroupedMessages.get(dateNum)!} isDm={groupData.meta.is_dm} dateNum={String(dateNum)} editMode={editModeForId} setEditMode={setEditModeForId} />
           )) : null}
         </div>
         <div className="sticky bottom-0 w-full">
