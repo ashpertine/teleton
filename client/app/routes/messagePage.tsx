@@ -85,8 +85,8 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   }, [loaderData.group, loaderData.message]);
 
   useEffect(() => {
-    if(!groupData) return;
-    if(!editModeForId) setEditMessageValue("");
+    if (!groupData) return;
+    if (!editModeForId) setEditMessageValue("");
     setEditMessageValue(prev => groupData.messageData.messages.find(msgObj => msgObj.message.id === editModeForId)?.message.content ?? prev);
   }, [editModeForId]);
 
@@ -107,7 +107,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   }
 
   function saveEditMsg(messageId: number, event: string = "group:edit_msg") {
-    if(!mainSocket) return;
+    if (!mainSocket) return;
     mainSocket.emit(event, { messageId, groupId: groupData!.meta.id, messageValue: editMessageValue }, () => {
       setEditMessageValue("");
       setEditModeForId(null);
@@ -187,17 +187,17 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
         <div className="flex-1 flex flex-col gap-2 min-w-70 ">
           <div ref={sentinelDivRef} id="scroll-sentinel" className="h-px w-full"></div>
           {groupData ? Array.from(dateGroupedMessages.keys()).map((dateNum: number) => (
-            <MessageGroup 
-            key={`message-group-${dateNum}`} 
-            messages={dateGroupedMessages.get(dateNum)!} 
-            isDm={groupData.meta.is_dm}
-            dateNum={String(dateNum)}
-            editMode={editModeForId}
-            setEditMode={setEditModeForId} 
-            editMessageValue={editMessageValue}
-            setEditMessageValue={setEditMessageValue}
-            onSave={saveEditMsg}
-            onDelete={deleteMsg}
+            <MessageGroup
+              key={`message-group-${dateNum}`}
+              messages={dateGroupedMessages.get(dateNum)!}
+              isDm={groupData.meta.is_dm}
+              dateNum={String(dateNum)}
+              editMode={editModeForId}
+              setEditMode={setEditModeForId}
+              editMessageValue={editMessageValue}
+              setEditMessageValue={setEditMessageValue}
+              onSave={saveEditMsg}
+              onDelete={deleteMsg}
             />
           )) : null}
         </div>

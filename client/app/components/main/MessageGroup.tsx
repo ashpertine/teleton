@@ -27,12 +27,9 @@ export function MessageGroup({ messages, isDm, dateNum, editMode, setEditMode, e
     <div className="flex flex-col items-start gap-2">
       {messages.map((messageObj) => (
         <MessageBubble
-          id={messageObj.message.id}
           key={messageObj.message.id}
-          text={messageObj.message.content}
+          messageObj={messageObj}
           isOwner={messageObj.message.userId === user!.id}
-          datetime={messageObj.message.editedAt}
-          reads={messageObj.reads}
           isDm={isDm}
           editMode={editMode}
           setEditMode={setEditMode}

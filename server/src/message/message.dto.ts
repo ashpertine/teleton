@@ -40,7 +40,7 @@ export class EditMessageDto {
 }
 
 export class DeleteMessageDto {
-    @IsDefined()
+  @IsDefined()
   @IsNumber()
   messageId: number
 

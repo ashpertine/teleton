@@ -1,11 +1,12 @@
 import { HttpException, HttpStatus, Injectable, InternalServerErrorException } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
-import { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { NodePgDatabase, NodePgQueryResultHKT } from "drizzle-orm/node-postgres";
 import { Message, message, ReadMessage, readMessage } from "../db/schema.ts";
 import { DatabaseError } from "pg";
-import { DrizzleQueryError, eq, desc, and, gte, lt, asc, gt, inArray } from "drizzle-orm";
+import { DrizzleQueryError, eq, desc, and, gte, lt, asc, gt, inArray, EmptyRelations } from "drizzle-orm";
 import { GroupAccessService } from "../group/group-access.service.ts";
 import type { MessageData, MessageWithRead } from "../types/custom.js";
+import { PgAsyncTransaction } from "drizzle-orm/pg-core";
 
 @Injectable()
 export class MessageService {
@@ -15,6 +16,7 @@ export class MessageService {
     if (!message) throw new HttpException("Message not found!", HttpStatus.NOT_FOUND);
     if (!message.userId || !message.groupId) throw new HttpException("You cannot modify this message.", HttpStatus.BAD_REQUEST);
     if (message.userId !== userId) throw new HttpException("You are not the sender of this message.", HttpStatus.BAD_REQUEST);
+    if (message.deleted) throw new HttpException("This mesage has already been deleted.", HttpStatus.BAD_REQUEST);
 
     return message as Omit<Message, "groupId" | "userId"> & { groupId: number, userId: number };
   }
@@ -41,8 +43,46 @@ export class MessageService {
     }
   }
 
+  private async findMessagesWithReadRecords(groupId: number,
+    txObj: PgAsyncTransaction<NodePgQueryResultHKT, EmptyRelations> | null,
+    limit: number,
+    nextCursor: number | null,
+    messageIds: number[] = []): Promise<{ message: Message, read_message: ReadMessage | null }[]> {
+    const messageResults = (await (txObj ? txObj : this.db).select().from(message)
+      .leftJoin(readMessage, eq(message.id, readMessage.messageId))
+      .where(
+        and(
+          eq(message.groupId, groupId),
+          messageIds.length > 0 ? inArray(message.id, messageIds) : undefined,
+          nextCursor ? lt(message.id, nextCursor) : undefined
+        ))
+      .orderBy(desc(message.createdAt))
+      .limit(limit))
+      .reverse()
+
+    return messageResults;
+  }
+
+  private buildMessageReadsArr(input: { message: Message, read_message: ReadMessage | null }[]) {
+    const messageWithReadMap = new Map<number, MessageWithRead>();
+    for (const row of input) {
+      let entry = messageWithReadMap.get(row.message.id);
+      if (!entry) {
+        entry = { message: row.message, reads: [] };
+        messageWithReadMap.set(row.message.id, entry);
+      }
+
+      if (row.read_message) {
+        entry.reads.push(row.read_message as ReadMessage)
+        messageWithReadMap.set(row.message.id, entry);
+      }
+    }
+
+    return [...messageWithReadMap.values()];
+  }
+
   async updateMessage(userId: number, messageId: number, content: string, deleted: boolean = false): Promise<MessageWithRead> {
-    if (content === "") throw new HttpException("Content should not be empty", HttpStatus.BAD_REQUEST);
+    if (!deleted && content === "") throw new HttpException("Content should not be empty", HttpStatus.BAD_REQUEST);
     const now = new Date();
     const foundMessage = this.validateAndReturnMessage((await this.db.select().from(message).where(eq(message.id, messageId)).limit(1))[0] ?? null, userId);
     const { grpUser } = await this.groupAccessService.handleGroupAccess(userId, foundMessage.groupId!);
@@ -51,14 +91,14 @@ export class MessageService {
 
     const updatedMessage = await this.db.transaction(async (tx) => {
       const um = this.validateAndReturnMessage((await tx.update(message).set({ content: deleted ? "" : content, editedAt: now, editRevisions: foundMessage.editRevisions + 1, deleted })
-      .where(eq(message.id, messageId)).returning({ id: message.id, groupId: message.groupId }))[0] as Message, userId);
-
-      const updatedMessageWithRead = (await this.findMessagesByGroup(um.groupId, 1, null, [foundMessage.id]))[0]
-      if (!updatedMessageWithRead) throw new HttpException("Message not found!", HttpStatus.NOT_FOUND);
-
+        .where(eq(message.id, messageId)).returning({ id: message.id, groupId: message.groupId, userId: message.userId, content: message.content, deleted: message.deleted }))[0] as Message, userId);
       // delete all read records
-      if(deleted) await this.db.delete(readMessage).where(eq(readMessage.messageId, messageId));
-      return updatedMessageWithRead;
+      if (deleted) await this.db.delete(readMessage).where(eq(readMessage.messageId, messageId));
+
+      const updatedMessagesWithReads = await this.findMessagesWithReadRecords(um.groupId, tx, 1, null, [um.id]);
+      const updatedMessageRead = this.buildMessageReadsArr(updatedMessagesWithReads)[0];
+      if (!updatedMessageRead) throw new HttpException("Message not found!", HttpStatus.NOT_FOUND);
+      return updatedMessageRead;
     });
 
     return updatedMessage;
@@ -104,32 +144,7 @@ export class MessageService {
   }
 
   async findMessagesByGroup(groupId: number, limit: number, nextCursor: number | null, messageIds: number[] = []): Promise<MessageWithRead[]> {
-    const messageResults = (await this.db.select().from(message)
-      .leftJoin(readMessage, eq(message.id, readMessage.messageId))
-      .where(
-        and(
-          eq(message.groupId, groupId),
-          messageIds.length > 0 ? inArray(message.id, messageIds) : undefined,
-          nextCursor ? lt(message.id, nextCursor) : undefined
-        ))
-      .orderBy(desc(message.createdAt))
-      .limit(limit))
-      .reverse()
-
-    const messageWithReadMap = new Map<number, MessageWithRead>();
-    for (const row of messageResults) {
-      let entry = messageWithReadMap.get(row.message.id);
-      if (!entry) {
-        entry = { message: row.message, reads: [] };
-        messageWithReadMap.set(row.message.id, entry);
-      }
-
-      if (row.read_message) {
-        entry.reads.push(row.read_message as ReadMessage)
-        messageWithReadMap.set(row.message.id, entry);
-      }
-    }
-
-    return [...messageWithReadMap.values()];
+    const messageResults = await this.findMessagesWithReadRecords(groupId, null, limit, nextCursor, messageIds);
+    return this.buildMessageReadsArr(messageResults);
   }
 }

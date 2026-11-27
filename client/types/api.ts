@@ -62,6 +62,7 @@ export type Message = {
   attachmentUrl: string | null;
   editedAt: string;
   editRevisions: number;
+  deleted: boolean;
 };
 
 export type ReadMessage = {

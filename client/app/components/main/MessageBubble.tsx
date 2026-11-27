@@ -1,53 +1,58 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Eye } from "lucide-react";
 import formatDate from "../helpers/date";
-import type { ReadMessage } from "../../../types/api";
+import type { MessageWithRead } from "../../../types/api";
 
 type MessageBubbleProps = {
-  id: number,
-  text: string,
+  messageObj: MessageWithRead,
   isOwner: boolean,
-  datetime: string,
-  reads: ReadMessage[],
   isDm?: boolean,
   editMode: number | null,
   setEditMode: React.Dispatch<React.SetStateAction<number | null>>,
   editMessageValue: string,
   setEditMessageValue: React.Dispatch<React.SetStateAction<string>>,
-  onSave?: (messageId: number) => unknown,
+  onSave: (messageId: number) => unknown,
   onDelete?: (messageId: number) => unknown,
 }
 
-function MessageContent({ id, text, isOwner, editMode, setEditMode, editMessageValue, setEditMessageValue, datetime, reads, isDm = false }: MessageBubbleProps) {
+function MessageContent({ messageObj, isOwner, editMode, setEditMode, editMessageValue, setEditMessageValue, isDm = false, onSave }: MessageBubbleProps) {
+  const { message, reads } = messageObj;
+  const id = message.id;
+  const isEdited = message.editRevisions > 0;
+  const datetime = formatDate(isEdited ? message.editedAt : message.createdAt, false, true);
+
   return editMode === id ? <>
     <textarea
       autoFocus
       value={editMessageValue}
       rows={1}
       onFocus={(e) => e.currentTarget.setSelectionRange(editMessageValue.length, editMessageValue.length)}
-      onKeyDown={(e) => { if(e.key === "Escape") setEditMode(null)} }
-      onChange={(e) => setEditMessageValue(e.target.value) }
+      onKeyDown={(e) => { if (e.key === "Escape") setEditMode(null) }}
+      onChange={(e) => setEditMessageValue(e.target.value)}
       className="block w-full resize-none rounded-xl bg-black/20 px-3 py-2 text-mist-50 placeholder:text-mist-100 outline-none ring-1 ring-mist-200 focus:ring-mist-300 transition-shadow field-sizing-content max-h-48 overflow-y-auto"
     />
     <div className="flex items-center justify-between mt-2">
       <span className="text-xs text-white/60 pl-1">Esc to cancel</span>
       <div className="flex gap-1.5">
         <button type="button" className="px-3 py-1 text-sm rounded-full text-white/80 hover:bg-white/15 transition-colors cursor-pointer" onClick={() => setEditMode(null)}>Cancel</button>
-        <button type="button" className="px-3.5 py-1 text-sm font-medium rounded-full bg-white text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer">Save</button>
+        <button type="button" className="px-3.5 py-1 text-sm font-medium rounded-full bg-white text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer" onClick={() => onSave(id)}>Save</button>
       </div>
     </div>
   </> : <>
-    <p className="wrap-break-word">{text}</p>
+    {message.deleted
+      ? <p className="wrap-break-word italic opacity-70">This message was deleted</p>
+      : <p className="wrap-break-word">{message.content}</p>}
     <div className="flex justify-between items-center gap-4">
-      {isOwner && reads.length > 0 ?
+      {isOwner && !message.deleted && reads.length > 0 ?
         isDm ? <Eye className="text-sm text-mist-300" size={16} /> : <span></span>
         : null}
-      <span className={`${isOwner ? "text-emerald-50" : "text-mist-300"} text-sm ml-auto`}>{datetime}</span>
+      <span className={`${isOwner ? "text-emerald-50" : "text-mist-300"} text-sm ml-auto`}>{isEdited && !message.deleted ? `edited ${datetime}` : datetime}</span>
     </div>
   </>
 }
 
-export function MessageBubble({ id, text, isOwner, editMode, setEditMode, editMessageValue, setEditMessageValue, datetime, reads, isDm = false, onSave, onDelete }: MessageBubbleProps) {
+export function MessageBubble({ messageObj, isOwner, editMode, setEditMode, editMessageValue, setEditMessageValue, isDm = false, onSave, onDelete }: MessageBubbleProps) {
+  const id = messageObj.message.id;
   const [menuOpen, setMenuOpen] = useState(false);
   const [showAbove, setShowAbove] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -75,21 +80,19 @@ export function MessageBubble({ id, text, isOwner, editMode, setEditMode, editMe
   const baseStyle = "inline-block p-2.5 rounded-[20px] text-sm min-w-30 max-w-45 xl:text-base md:max-w-70 lg:max-w-100 xl:max-w-120";
   const bubble = <div
     ref={bubbleRef}
-    className={`${baseStyle} ${editMode === id ? "w-64 md:w-80 max-w-full" : ""} ${isOwner ? "bg-emerald-600 my-msg" : "bg-mist-500 other-user-msg"} ${editMode === id ? "" : "cursor-pointer"}`}
+    className={`${baseStyle} ${editMode === id ? "w-64 md:w-80 max-w-full" : ""} ${isOwner ? "bg-emerald-600 my-msg" : "bg-mist-500 other-user-msg"} ${messageObj.message.deleted || editMode === id ? "" : "cursor-pointer"}`}
     data-msg-id={id}
-    onClick={isOwner ? () => { if (editMode !== id) setMenuOpen(!menuOpen) } : undefined}
+    onClick={isOwner || !messageObj.message.deleted ? () => { if (editMode !== id) setMenuOpen(!menuOpen) } : undefined}
   >
     <MessageContent
-      text={text}
+      messageObj={messageObj}
       isOwner={isOwner}
-      datetime={formatDate(datetime, false, true)}
-      reads={reads}
       isDm={isDm}
-      id={id}
       editMode={editMode}
       setEditMode={setEditMode}
       editMessageValue={editMessageValue}
       setEditMessageValue={setEditMessageValue}
+      onSave={onSave}
     />
   </div>;
 
@@ -101,7 +104,7 @@ export function MessageBubble({ id, text, isOwner, editMode, setEditMode, editMe
       <div className="fixed inset-0 z-20" onClick={() => setMenuOpen(false)}></div>
       <div ref={menuRef} className={`absolute right-0 ${showAbove ? "bottom-full mb-1" : "top-full mt-1"}  z-30 flex flex-col min-w-28 bg-mist-700 border border-mist-600 rounded-lg shadow-lg overflow-hidden`}>
         <button type="button" className="text-left px-3 py-2 text-sm hover:bg-mist-600 cursor-pointer" onClick={enterEditMode}>Edit</button>
-        <button type="button" className="text-left px-3 py-2 text-sm text-red-400 hover:bg-mist-600 cursor-pointer">Delete</button>
+        <button type="button" className="text-left px-3 py-2 text-sm text-red-400 hover:bg-mist-600 cursor-pointer" onClick={() => { onDelete && onDelete(id); setMenuOpen(false); }}>Delete</button>
       </div>
     </> : null}
   </div>

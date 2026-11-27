@@ -5,7 +5,7 @@ import type { MessagePageLoaderProps } from "../../../types/pages";
 import { useOutletContext } from "react-router";
 import type { UserContext } from "~/routes/routeGuards/common";
 
-export function useMsgSocketListeners(groupData: GetGroupData | null, 
+export function useMsgSocketListeners(groupData: GetGroupData | null,
   setGroupData: React.Dispatch<React.SetStateAction<GetGroupData | null>>,
   loaderData: MessagePageLoaderProps,
   activeInChatRef: RefObject<boolean>,
@@ -14,7 +14,7 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
   const [usersTyping, setUsersTyping] = useState<number[]>([]);
   const { user } = useOutletContext<UserContext>();
 
-    // Enter room
+  // Enter room
   useEffect(() => {
     activeInChatRef.current = false;
   }, [loaderData]);
@@ -52,17 +52,17 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
     }
 
     function onReadMsgData(data: { updatedMessages: MessageWithRead[] }) {
-      if(!groupData) return;
+      if (!groupData) return;
       const updateMsgs = (prevMessages: MessageWithRead[]) => {
         return prevMessages.map(msgObj => {
           const updatedMsg = data.updatedMessages.find(_ => _.message.id === msgObj.message.id);
-          if(updatedMsg) msgObj.reads = [...updatedMsg.reads]
+          if (updatedMsg) return { ...msgObj, reads: updatedMsg.reads }
 
           return msgObj;
         });
       }
 
-      setGroupData(prev => 
+      setGroupData(prev =>
         prev && {
           ...prev,
           messageData: {
@@ -75,10 +75,11 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
 
     function onEditMsgData(data: { message: MessageWithRead }) {
       const updatedMsgObj = data.message;
+      console.log(updatedMsgObj);
       setGroupData(prev => {
         const messages = [...prev!.messageData.messages];
         const updatedMessages = messages.map(msgObj => {
-          if(msgObj.message.id === updatedMsgObj.message.id) return updatedMsgObj;
+          if (msgObj.message.id === updatedMsgObj.message.id) return updatedMsgObj;
           return msgObj;
         });
 
@@ -86,7 +87,7 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
           ...prev,
           messageData: {
             ...prev!.messageData,
-            updatedMessages
+            messages: updatedMessages
           }
         } as GetGroupData;
         return newGroupData;
