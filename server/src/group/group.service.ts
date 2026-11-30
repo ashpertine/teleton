@@ -2,7 +2,7 @@ import { HttpException, HttpStatus, Injectable, InternalServerErrorException } f
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { group, Group, groupUser, user, GroupUser, SafeUser } from "../db/schema.ts";
-import type { GetGroupData } from "../types/custom.js";
+import type { GetGroupData, GroupListItem } from "../types/custom.js";
 import { eq, and, getColumns, inArray, not } from "drizzle-orm";
 import { UserService } from "../users/user.service.ts";
 import { DatabaseError } from "pg";
@@ -35,8 +35,8 @@ export class GroupService {
     } as GetGroupData
   }
 
-  async findGroupsByUser(userId: number): Promise<{ group: Group, withUser: SafeUser | null }[]> {
-    const groups = await this.db.select(getColumns(group)).from(group).innerJoin(groupUser, eq(group.id, groupUser.groupId)).where(eq(groupUser.userId, userId));
+  async findGroupsByUser(userId: number): Promise<GroupListItem[]> {
+    const groups: Group[] = await this.db.select(getColumns(group)).from(group).innerJoin(groupUser, eq(group.id, groupUser.groupId)).where(eq(groupUser.userId, userId));
     const dmGroups = groups.filter(grp => grp.is_dm === true).map(grp => grp.id);
     if (dmGroups.length > 0) {
       const { password, ...safeUserColumns } = getColumns(user);
@@ -51,10 +51,11 @@ export class GroupService {
           group: grp,
           withUser: otherUser ? otherUser.safeUserColumns : null as SafeUser | null
         }
-      })
+      }) as GroupListItem[];
     }
 
-    return groups.map(grp => { return { group: grp, withUser: null } });
+    const x = groups.map(grp => { return { group: grp, withUser: null } });
+    return x;
   }
 
   async insertDm(fromUserId: number, toUserId: number, inviteMsg: string | null) {

@@ -38,6 +38,11 @@ export type GetGroupData = {
   messageData: MessageData
 };
 
+export type GroupListItem = {
+  group: Group,
+  withUser: User | null
+}
+
 export type MessageData = {
   messages: MessageWithRead[];
   nextCursor: number,

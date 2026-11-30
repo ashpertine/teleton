@@ -23,7 +23,7 @@ function UserSearchResult({ user }: { user: User }) {
   const joined = new Date(user.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" });
 
   return <li>
-    <NavLink to={`/dm/new?user=${user.id}`} className="w-full flex items-center gap-3 p-2 rounded-xl text-left cursor-pointer transition-colors hover:bg-mist-700 focus-visible:bg-mist-700 focus-visible:outline-1 focus-visible:outline-mist-500">
+    <NavLink to={`/group/newDm?user=${user.id}`} className="w-full flex items-center gap-3 p-2 rounded-xl text-left cursor-pointer transition-colors hover:bg-mist-700 focus-visible:bg-mist-700 focus-visible:outline-1 focus-visible:outline-mist-500">
       <div className={`${avatarColor} size-11 shrink-0 rounded-full flex items-center justify-center text-lg font-semibold text-white select-none`}>
         {user.username.charAt(0).toUpperCase()}
       </div>

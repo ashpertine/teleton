@@ -201,7 +201,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
             />
           )) : null}
         </div>
-        <div className="sticky bottom-0 w-full">
+        <div className="sticky bottom-0 w-full z-10">
           {!atBottom ? <div className="absolute bottom-full flex w-full justify-center">
             <ScrollToBottom scroll={scrollToBottom} />
           </div> : null}

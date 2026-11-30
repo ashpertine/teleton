@@ -1,4 +1,4 @@
-import { type GroupUser, type Group, type User } from "../db/schema.ts"
+import { type GroupUser, type Group, type User, type SafeUser } from "../db/schema.ts"
 
 export type GetGroupData = {
   meta: Group,
@@ -20,4 +20,9 @@ export type GroupUserWithUser = GroupUser & {
 export type MessageWithRead = {
   message: Message,
   reads: ReadMessage[]
+}
+
+export type GroupListItem = { 
+  group: Group, 
+  withUser: SafeUser | null 
 }

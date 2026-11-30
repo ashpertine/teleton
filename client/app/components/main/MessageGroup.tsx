@@ -19,7 +19,7 @@ type MessageGroupProps = {
 export function MessageGroup({ messages, isDm, dateNum, editMode, setEditMode, editMessageValue, setEditMessageValue, onSave, onDelete }: MessageGroupProps) {
   const { user } = useOutletContext<UserContext>();
   return <div>
-    <div className="text-center my-2 sticky z-20 top-5">
+    <div className="text-center my-2 sticky z-9 top-5 mb-4">
       <div>
         <span className="bg-mist-950 text-mist-300 border border-mist-700 shadow-sm p-2 rounded-full">{formatDate(Number(dateNum), true)}</span>
       </div>

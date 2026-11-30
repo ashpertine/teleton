@@ -22,7 +22,7 @@ export async function clientLoader({ request, params }: Route.ClientLoaderArgs) 
 
   try {
     const { user, dm } = await getUserApi(Number(userNum));
-    if(dm) return replace(`/dm/${dm}`)
+    if(dm) return replace(`/group/${dm}`)
     
     return {
       message: null,
@@ -56,7 +56,7 @@ export default function NewMessagePage({ loaderData }: Route.ComponentProps) {
     if(!toUser) return;
     try {
       const newDmGroup = await newDmApi(toUser.id, messageValue);
-      return navigate(`/dm/${newDmGroup.id}`, { replace: true });
+      return navigate(`/group/${newDmGroup.id}`, { replace: true });
     }catch(error) {
       setError((error as Error).message);
     }
