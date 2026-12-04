@@ -7,6 +7,7 @@ import type { Group, User, GroupListItem } from "../../../types/api";
 import ErrorMessageBox from "../generic/ErrorMessageBox";
 import { NavLink } from "react-router";
 import CreateGroupSidebar from "./CreateGroupSidebar";
+import avatarColors from "../generic/avatarColors";
 
 function SelectionButton({ icon: Icon, text, onClickFunc }: { icon: LucideIcon, text: string, onClickFunc: (event: React.MouseEvent, ...other: unknown[]) => void }) {
   return <button type="button" 
@@ -20,15 +21,6 @@ function SelectionButton({ icon: Icon, text, onClickFunc }: { icon: LucideIcon, 
     </div>
   </button>
 }
-
-const avatarColors = [
-  "bg-sky-600",
-  "bg-emerald-600",
-  "bg-violet-600",
-  "bg-rose-600",
-  "bg-amber-600",
-  "bg-teal-600",
-];
 
 function GroupListItem({ data, hideSidebar }: { data: GroupListItem, hideSidebar: () => unknown}) {
     return <li>

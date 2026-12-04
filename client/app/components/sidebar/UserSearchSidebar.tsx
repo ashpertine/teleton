@@ -8,15 +8,7 @@ import { SidebarContext } from "../../context/sidebar-context";
 import { RootContentSidebar } from "./RootContentSidebar";
 import { userSearchApi } from "~/api/user";
 import { UnauthorizedError } from "~/api/jsonFetch";
-
-const avatarColors = [
-  "bg-sky-600",
-  "bg-emerald-600",
-  "bg-violet-600",
-  "bg-rose-600",
-  "bg-amber-600",
-  "bg-teal-600",
-];
+import avatarColors from "../generic/avatarColors";
 
 function UserSearchResult({ user }: { user: User }) {
   const avatarColor = avatarColors[user.id % avatarColors.length];

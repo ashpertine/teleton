@@ -3,7 +3,7 @@ import type { GetGroupData, MessageData } from "../types/custom.js";
 import { GroupService } from "./group.service.ts";
 import type { Request } from "express";
 import { JwtAuthGuard } from "../auth/jwt.guard.ts";
-import { NewDmDto } from "./group.dto.ts";
+import { NewDmDto, newGrpDto } from "./group.dto.ts";
 import { MessageService } from "../message/message.service.ts";
 
 @Controller('/group')
@@ -57,13 +57,12 @@ export class GroupController {
 
   @Post('/new/grpChat')
   @UseGuards(JwtAuthGuard)
-  async createNewGroup(@Req() req: Request) {
+  async createNewGroup(@Req() req: Request, @Body() newGrpDto: newGrpDto ) {
     const user = req.user!;
-    const { toUsers, name } = req.body as { toUsers: number[], name?: string };
-    const newGroup = await this.groupService.insertGroup(user.userId, toUsers, name ?? null);
+    const { selectedUsers, name } = newGrpDto;
+    const newGroup = await this.groupService.insertGroup(user.userId, selectedUsers, name ?? null);
     return {
       newGroup
     }
   }
-
 }

@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsNumber, IsString, ValidateIf } from "class-validator";
+import { ArrayMinSize, IsArray, IsNotEmpty, IsNumber, IsString, MinLength, ValidateIf } from "class-validator";
 
 export class NewDmDto {
   @IsNotEmpty()
@@ -11,6 +11,18 @@ export class NewDmDto {
   @IsNotEmpty()
   @IsString()
   inviteMsg: string | null
+}
+
+export class newGrpDto {
+  @IsArray()
+  @ArrayMinSize(2)
+  @IsNumber({}, { each: true })
+  selectedUsers: number[]
+
+  @IsNotEmpty()
+  @IsString()
+  @MinLength(5)
+  name: string
 }
 
 export class JoinGroupDto {
