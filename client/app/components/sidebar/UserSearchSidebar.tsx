@@ -13,9 +13,17 @@ import avatarColors from "../generic/avatarColors";
 function UserSearchResult({ user }: { user: User }) {
   const avatarColor = avatarColors[user.id % avatarColors.length];
   const joined = new Date(user.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+  const { setSidebarExpanded, setSidebarDisplay, windowSize } = useContext(SidebarContext);
 
+  function hideSidebar() {
+    if (windowSize <= 768) {
+      setSidebarExpanded(false);
+    }
+
+    setSidebarDisplay(<RootContentSidebar />)
+  }
   return <li>
-    <NavLink to={`/group/newDm?user=${user.id}`} className="w-full flex items-center gap-3 p-2 rounded-xl text-left cursor-pointer transition-colors hover:bg-mist-700 focus-visible:bg-mist-700 focus-visible:outline-1 focus-visible:outline-mist-500">
+    <NavLink onClick={hideSidebar} to={`/group/newDm?user=${user.id}`} className="w-full flex items-center gap-3 p-2 rounded-xl text-left cursor-pointer transition-colors hover:bg-mist-700 focus-visible:bg-mist-700 focus-visible:outline-1 focus-visible:outline-mist-500">
       <div className={`${avatarColor} size-11 shrink-0 rounded-full flex items-center justify-center text-lg font-semibold text-white select-none`}>
         {user.username.charAt(0).toUpperCase()}
       </div>
@@ -51,10 +59,10 @@ export default function UserSearchSideBar() {
     setLoading(true);
     debounceRef.current.start(() => {
       userSearchApi(query).then(foundUsers => {
-        if(!ignore) setResults(foundUsers);
+        if (!ignore) setResults(foundUsers);
       }).catch(error => {
-        if(ignore) return;
-        if(error instanceof UnauthorizedError) {
+        if (ignore) return;
+        if (error instanceof UnauthorizedError) {
           return navigate('login?expired=1');
         }
         throw error;
