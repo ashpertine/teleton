@@ -14,8 +14,8 @@ export class GroupAccessService {
     return (await this.db.select().from(group).where(eq(group.id, groupId)).limit(1))[0] ?? null;
   }
 
-  async findGroupUserWithUser(whereFn?: SQL): Promise<GroupUserWithUser[]> {
-    return (await this.db.select().from(groupUser).where(whereFn).leftJoin(user, eq(groupUser.userId, user.id))).map(x => {
+  async findGroupUserWithUser(groupId: number): Promise<GroupUserWithUser[]> {
+    return (await this.db.select().from(groupUser).where(eq(groupUser.groupId, groupId)).leftJoin(user, eq(groupUser.userId, user.id))).map(x => {
       if (!x.user) {
         throw new HttpException("User record that matches groupUser record is not found", HttpStatus.INTERNAL_SERVER_ERROR);
       }

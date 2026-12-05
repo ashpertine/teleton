@@ -75,7 +75,6 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
 
     function onEditMsgData(data: { message: MessageWithRead }) {
       const updatedMsgObj = data.message;
-      console.log(updatedMsgObj);
       setGroupData(prev => {
         const messages = [...prev!.messageData.messages];
         const updatedMessages = messages.map(msgObj => {

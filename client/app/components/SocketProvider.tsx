@@ -1,7 +1,7 @@
 import { io, Socket } from "socket.io-client";
 import { useEffect, useMemo, useState } from "react";
 import { SocketContext } from "~/context/socket-context";
-import { getToken } from "~/routes/routeGuards/common";
+import { getToken, logout } from "~/routes/routeGuards/common";
 import ErrorMessageBox from "./generic/ErrorMessageBox";
 import { SERVER_URL } from "../../global";
 
@@ -52,6 +52,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       function handleConnectError(ns: string) {
         return (error: Error) => {
           console.error(`Socket connection error in namespace ${ns}`, error);
+          if (error.message === "Unauthorized") {
+            logout();
+          }
 
           setIsLoading(false);
           setError(error.message);

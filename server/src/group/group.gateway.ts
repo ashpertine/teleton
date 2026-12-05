@@ -53,12 +53,11 @@ export class GroupGateway {
     }
   }
 
-  emitNewGroupListData(userId: number, groupList: GroupListItem[]) {
-    const socketId = this.connectedSocketsService.get(userId);
-    if (!socketId) return;
-    this.server.to(socketId).emit(this.events.grpListData, {
-      groups: groupList
-    })
+  emitNewGroupListData(userIds: number[], groupId: number) {
+    const socketIds = userIds.map(userId => this.connectedSocketsService.get(userId)).filter(socketId => socketId !== undefined);
+    this.server.to(socketIds).emit(this.events.grpListData, {
+      groupId
+    });
   }
 
   @SubscribeMessage("group:active")

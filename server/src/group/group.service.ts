@@ -27,7 +27,7 @@ export class GroupService {
   async findAllGroupData(userId: number, groupId: number) {
     const group = await this.findGroupWithAuthorize(userId, groupId);
     const limit = 5;
-    const grpUsers = await this.groupAccessService.findGroupUserWithUser(eq(groupUser.groupId, groupId))
+    const grpUsers = await this.groupAccessService.findGroupUserWithUser(groupId);
     const messageData = await this.messageService.findMessageData(groupId);
     return {
       meta: group,
