@@ -16,16 +16,16 @@ function UserCheckboxItem({ user, setSelectedUsers }: { user: User, setSelectedU
   const [checked, setChecked] = useState<boolean>(false);
 
   useEffect(() => {
-    if(checked) {
+    if (checked) {
       setSelectedUsers(prev => Array.from(new Set([...prev, user])));
-    }else {
+    } else {
       setSelectedUsers(prev => prev.filter(u => u.id !== user.id))
     }
   }, [checked])
 
   return <li>
-    <div 
-      className="w-full flex items-center select-none gap-3 p-2 rounded-xl text-left cursor-pointer transition-colors hover:bg-mist-700 focus-visible:bg-mist-700 focus-visible:outline-1 focus-visible:outline-mist-500" 
+    <div
+      className="w-full flex items-center select-none gap-3 p-2 rounded-xl text-left cursor-pointer transition-colors hover:bg-mist-700 focus-visible:bg-mist-700 focus-visible:outline-1 focus-visible:outline-mist-500"
       onClick={() => setChecked(!checked)}>
       <div className={`${avatarColor} size-8 shrink-0 rounded-full flex items-center justify-center text-lg font-semibold text-white select-none`}>
         {user.username.charAt(0).toUpperCase()}
@@ -35,7 +35,7 @@ function UserCheckboxItem({ user, setSelectedUsers }: { user: User, setSelectedU
           <span className="font-medium text-mist-100 truncate">{user.username}</span>
         </div>
       </div>
-      <Checkbox ref={checkboxRef} name={"selectedUsers"} value={String(user.id)} checked={checked} setChecked={setChecked}/>
+      <Checkbox ref={checkboxRef} name={"selectedUsers"} value={String(user.id)} checked={checked} setChecked={setChecked} />
     </div>
   </li>
 }
@@ -51,7 +51,7 @@ export default function CreateGroupSidebar() {
   const knownUsers = useMemo(() => groups.filter(grp => grp.group.is_dm && grp.withUser).map(grp => grp.withUser!), [groups]);
 
   useEffect(() => {
-    if(selectedUsers.length > 1 && groupName.length > 5) {
+    if (selectedUsers.length > 1 && groupName.length > 5) {
       setCanCreate(true);
       return;
     }
@@ -65,8 +65,7 @@ export default function CreateGroupSidebar() {
       const newGroup = await newGrpApi(selectedUsers.map(_ => _.id), groupName);
       setSidebarDisplay(<RootContentSidebar />);
       return navigate(`/group/${newGroup.id}`);
-    }catch(error) {
-      console.log(error);
+    } catch (error) {
       setSidebarError(error as Error);
     } finally {
       setSidebarLoading(false);
@@ -89,17 +88,17 @@ export default function CreateGroupSidebar() {
           <input type="text" id="new-group-name" className="bg-mist-700 rounded-full p-1 flex-1 outline-0 mr-2 min-w-0" placeholder="Enter a name..." onChange={(event) => setGroupName(event.target.value)}></input>
         </div>
         <button className="disabled:hover:bg-mist-300 bg-mist-300 text-mist-900 disabled:text-mist-800 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl p-1 pr-1.5 cursor-pointer hover:translate-y-0.5 disabled:hover:translate-y-0 transition-all"
-         disabled={!canCreate}
-         onClick={submitCreateNewGroup}>
+          disabled={!canCreate}
+          onClick={submitCreateNewGroup}>
           Create
         </button>
       </div>
-      {selectedUsers.length > 0 ? 
-        <span className="text-mist-300 text-sm mt-2">Selected users: {selectedUsers.length}</span> 
-      : null}
+      {selectedUsers.length > 0 ?
+        <span className="text-mist-300 text-sm mt-2">{selectedUsers.length} selected</span>
+        : null}
       <div className="mt-2 flex-1 min-h-0 overflow-y-auto">
         <ul className="flex flex-col gap-2">
-          {knownUsers.map(user => <UserCheckboxItem key={`key-${user.id}`} user={user} setSelectedUsers={setSelectedUsers}/>)}
+          {knownUsers.map(user => <UserCheckboxItem key={`key-${user.id}`} user={user} setSelectedUsers={setSelectedUsers} />)}
         </ul>
       </div>
     </>

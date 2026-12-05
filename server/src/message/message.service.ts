@@ -12,11 +12,11 @@ import { PgAsyncTransaction } from "drizzle-orm/pg-core";
 export class MessageService {
   constructor(@InjectDrizzle() private readonly db: NodePgDatabase, private readonly groupAccessService: GroupAccessService) { }
 
-  validateAndReturnMessage(message: Message | null, userId: number) {
+  validateAndReturnMessage(message: Message | null, userId: number, checkForDelete: boolean = true) {
     if (!message) throw new HttpException("Message not found!", HttpStatus.NOT_FOUND);
     if (!message.userId || !message.groupId) throw new HttpException("You cannot modify this message.", HttpStatus.BAD_REQUEST);
     if (message.userId !== userId) throw new HttpException("You are not the sender of this message.", HttpStatus.BAD_REQUEST);
-    if (message.deleted) throw new HttpException("This mesage has already been deleted.", HttpStatus.BAD_REQUEST);
+    if (checkForDelete && message.deleted) throw new HttpException("This message has already been deleted.", HttpStatus.BAD_REQUEST);
 
     return message as Omit<Message, "groupId" | "userId"> & { groupId: number, userId: number };
   }
@@ -84,14 +84,14 @@ export class MessageService {
   async updateMessage(userId: number, messageId: number, content: string, deleted: boolean = false): Promise<MessageWithRead> {
     if (!deleted && content === "") throw new HttpException("Content should not be empty", HttpStatus.BAD_REQUEST);
     const now = new Date();
-    const foundMessage = this.validateAndReturnMessage((await this.db.select().from(message).where(eq(message.id, messageId)).limit(1))[0] ?? null, userId);
+    const foundMessage = this.validateAndReturnMessage((await this.db.select().from(message).where(eq(message.id, messageId)).limit(1))[0] ?? null, userId, true);
     const { grpUser } = await this.groupAccessService.handleGroupAccess(userId, foundMessage.groupId!);
     if (grpUser.role === "invited")
       throw new HttpException("You need to accept the invitation before you can modify messages.", HttpStatus.BAD_REQUEST);
 
     const updatedMessage = await this.db.transaction(async (tx) => {
       const um = this.validateAndReturnMessage((await tx.update(message).set({ content: deleted ? "" : content, editedAt: now, editRevisions: foundMessage.editRevisions + 1, deleted })
-        .where(eq(message.id, messageId)).returning({ id: message.id, groupId: message.groupId, userId: message.userId, content: message.content, deleted: message.deleted }))[0] as Message, userId);
+        .where(eq(message.id, messageId)).returning({ id: message.id, groupId: message.groupId, userId: message.userId, content: message.content, deleted: message.deleted }))[0] as Message, userId, !deleted);
       // delete all read records
       if (deleted) await this.db.delete(readMessage).where(eq(readMessage.messageId, messageId));
 

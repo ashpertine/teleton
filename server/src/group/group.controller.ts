@@ -5,16 +5,19 @@ import type { Request } from "express";
 import { JwtAuthGuard } from "../auth/jwt.guard.ts";
 import { NewDmDto, newGrpDto } from "./group.dto.ts";
 import { MessageService } from "../message/message.service.ts";
+import { GroupGateway } from "./group.gateway.ts";
 
 @Controller('/group')
 export class GroupController {
-  constructor(private groupService: GroupService, private messageService: MessageService) { }
+  constructor(private groupService: GroupService, private messageService: MessageService, private groupGateway: GroupGateway) { }
 
   @Get("/myGroups")
   @UseGuards(JwtAuthGuard)
   async getUserGroupList(@Req() req: Request) {
     const user = req.user!;
     const groups = await this.groupService.findGroupsByUser(user.userId);
+    this.groupGateway.emitNewGroupListData(user.userId, groups);
+
     return {
       groups
     }
@@ -57,7 +60,7 @@ export class GroupController {
 
   @Post('/new/grpChat')
   @UseGuards(JwtAuthGuard)
-  async createNewGroup(@Req() req: Request, @Body() newGrpDto: newGrpDto ) {
+  async createNewGroup(@Req() req: Request, @Body() newGrpDto: newGrpDto) {
     const user = req.user!;
     const { selectedUsers, name } = newGrpDto;
     const newGroup = await this.groupService.insertGroup(user.userId, selectedUsers, name ?? null);

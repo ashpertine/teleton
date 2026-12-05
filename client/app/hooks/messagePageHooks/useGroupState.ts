@@ -11,37 +11,43 @@ export type GroupState = { // object used to dynamically show components and inf
 export function useGroupState(groupData: GetGroupData | null, setError: React.Dispatch<React.SetStateAction<string | null>>) {
   const [groupState, setGroupState] = useState<GroupState | null>(null);
   const { user } = useOutletContext<UserContext>();
-  
+
   function getGroupState() {
     if (!groupData) return null;
 
     let stateObj = {} as GroupState;
-    if (groupData.meta.is_dm) {
-      const thisUser = groupData.users.find(x => x.userId === user!.id);
-      const otherUser = groupData.users.find(x => x.userId !== user!.id);
-      if (!otherUser || !thisUser) {
-        setError("Cannot find user for DM.");
-        return null;
-      }
+    const thisUser = groupData.users.find(x => x.userId === user!.id);
+    const otherUsers = groupData.users.filter(x => x.userId !== user!.id);
+    const invitedUsers = otherUsers.filter(user => user.role === "invited");
+    const noOfInvitedUsers = invitedUsers.length;
+    if (otherUsers.length === 0 || !thisUser) {
+      setError("Cannot find one or more users while constructing group state.");
+      return null;
+    }
 
-      if (thisUser.role === "invited") {
-        stateObj.inputComp = "acceptPrompt";
+    if (thisUser.role === "invited") {
+      stateObj.inputComp = "acceptPrompt";
+    } else {
+      stateObj.inputComp = "msgBox";
+    }
+
+    if (noOfInvitedUsers > 0 && thisUser.role !== "invited") {
+      if (noOfInvitedUsers === 1) {
+        stateObj.infoMsg = `${invitedUsers[0]!.username} has been invited to your chat.`;
+      } else if (noOfInvitedUsers === 2) {
+        stateObj.infoMsg = `${invitedUsers[0]!.username} and ${invitedUsers[1]!.username} have been invited to your chat.`
       } else {
-        stateObj.inputComp = "msgBox";
-      }
-
-      if (otherUser.role === "invited") {
-        stateObj.infoMsg = `${otherUser.username} has been invited to your chat.`;
+        stateObj.infoMsg = `${invitedUsers[0]!.username}, ${invitedUsers[1]!.username} and ${noOfInvitedUsers - 2} other users have been invited to your chat.`
       }
     }
 
     return stateObj;
   }
 
-    // Choose which box component to use or whether to show an info message
-    useEffect(() => {
-      setGroupState(getGroupState());
-    }, [groupData]);
+  // Choose which box component to use or whether to show an info message
+  useEffect(() => {
+    setGroupState(getGroupState());
+  }, [groupData]);
 
-    return {groupState, setGroupState};
+  return { groupState, setGroupState };
 }

@@ -211,7 +211,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
           <div className="absolute bottom-full">
             <TypingIndicatorText usersTyping={usersTyping} groupData={groupData} />
           </div>
-          {groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={""} acceptFunc={acceptInvite} rejectFunc={() => { }} /> :
+          {groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={user!.username} acceptFunc={acceptInvite} rejectFunc={() => { }} /> :
             <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={sendMsg} />}
         </div>
       </div>

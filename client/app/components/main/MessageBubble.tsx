@@ -46,7 +46,7 @@ function MessageContent({ messageObj, isOwner, editMode, setEditMode, editMessag
       {isOwner && !message.deleted && reads.length > 0 ?
         isDm ? <Eye className="text-sm text-mist-300" size={16} /> : <span></span>
         : null}
-      <span className={`${isOwner ? "text-emerald-50" : "text-mist-300"} text-sm ml-auto`}>{isEdited && !message.deleted ? `edited ${datetime}` : datetime}</span>
+      <span className={`${isOwner ? "text-emerald-50" : "text-mist-300"} text-sm ml-auto select-none`}>{isEdited && !message.deleted ? `edited ${datetime}` : datetime}</span>
     </div>
   </>
 }
@@ -63,6 +63,7 @@ export function MessageBubble({ messageObj, isOwner, editMode, setEditMode, edit
       setShowAbove(false); // reset so the next open measures from the default position
       return;
     }
+
     const menu = menuRef.current;
     const bubble = bubbleRef.current;
     if (!menu || !bubble) return;
@@ -82,7 +83,7 @@ export function MessageBubble({ messageObj, isOwner, editMode, setEditMode, edit
     ref={bubbleRef}
     className={`${baseStyle} ${editMode === id ? "w-64 md:w-80 max-w-full" : ""} ${isOwner ? "bg-emerald-600 my-msg" : "bg-mist-500 other-user-msg"} ${messageObj.message.deleted || editMode === id ? "" : "cursor-pointer"}`}
     data-msg-id={id}
-    onClick={isOwner || !messageObj.message.deleted ? () => { if (editMode !== id) setMenuOpen(!menuOpen) } : undefined}
+    onClick={isOwner && !messageObj.message.deleted ? () => { if (editMode !== id) setMenuOpen(!menuOpen) } : undefined}
   >
     <MessageContent
       messageObj={messageObj}

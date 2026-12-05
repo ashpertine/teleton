@@ -12,7 +12,7 @@ import type { GroupListItem } from "../../types/api";
 export function meta({ }: Route.MetaArgs) {
   return [
     { title: "Teleton" },
-    { name: "description", content: "Welcome to React Router!" },
+    { name: "description", content: "Welcome to Teleton!" },
   ];
 }
 
@@ -26,7 +26,7 @@ export default function Home() {
   const [groups, setGroups] = useState<GroupListItem[]>([]);
   const [sidebarLoading, setSidebarLoading] = useState(true);
   const [sidebarError, setSidebarError] = useState<Error | null>(null);
-    
+
   const handleWindowResize = useCallback((event: Event) => {
     setWindowSize(window.innerWidth);
   }, []);
@@ -38,29 +38,16 @@ export default function Home() {
     };
   }, [handleWindowResize]);
 
-  // Load user's groups and DMs 
-  useEffect(() => {
-    const user = userContext.user;
-    if(!user) return;
-    getMyGroups(user.id).then(grps => {
-      setGroups(grps);
-    }).catch(error => {
-      setSidebarError(error as Error);
-    }).finally(() => {
-      setSidebarLoading(false);
-    });
-  }, [userContext.user]);
-
   return <div className="bg-mist-900 h-screen text-mist-100 flex">
-    <SidebarContext.Provider value={{ sidebarExpanded, setSidebarExpanded, sidebarDisplay, setSidebarDisplay, windowSize, setWindowSize, user: userContext.user }}>
-      <SidebarDataContext.Provider value={{ groups, setGroups, sidebarLoading, setSidebarLoading, sidebarError, setSidebarError}}>
-        <Sidebar children={sidebarDisplay} />
-      </SidebarDataContext.Provider>
-      <div className="w-full m-2 flex justify-center">
-        <SocketProvider>
+    <SocketProvider>
+      <SidebarContext.Provider value={{ sidebarExpanded, setSidebarExpanded, sidebarDisplay, setSidebarDisplay, windowSize, setWindowSize, user: userContext.user }}>
+        <SidebarDataContext.Provider value={{ groups, setGroups, sidebarLoading, setSidebarLoading, sidebarError, setSidebarError }}>
+          <Sidebar children={sidebarDisplay} />
+        </SidebarDataContext.Provider>
+        <div className="w-full m-2 flex justify-center">
           <Outlet context={userContext} />
-        </SocketProvider>
-      </div>
-    </SidebarContext.Provider>
+        </div>
+      </SidebarContext.Provider>
+    </SocketProvider>
   </div>
 }

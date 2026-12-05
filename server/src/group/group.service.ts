@@ -8,6 +8,7 @@ import { UserService } from "../users/user.service.ts";
 import { DatabaseError } from "pg";
 import { MessageService } from "../message/message.service.ts";
 import { GroupAccessService } from "./group-access.service.ts";
+import { TypingService } from "./typing.service.ts";
 
 @Injectable()
 export class GroupService {
