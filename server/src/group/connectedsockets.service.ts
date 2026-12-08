@@ -19,5 +19,4 @@ export class ConnectedSocketsService {
   reverse() {
     return new Map<string, number>(Array.from(this.userToConnectedSocketMap.entries()).map(([k, v]) => [v, k] as [string, number]));
   }
-
 }

@@ -80,27 +80,29 @@ export default function CreateGroupSidebar() {
         </button>
         <span className="text-nowrap">New Group</span>
       </h1>
-      <div className="flex gap-2">
-        <div className="flex-1 bg-mist-700 rounded-xl p-1 flex items-center cursor-text min-w-40">
-          <label htmlFor="new-group-name">
-            <SquarePen className="mx-2" />
-          </label>
-          <input type="text" id="new-group-name" className="bg-mist-700 rounded-full p-1 flex-1 outline-0 mr-2 min-w-0" placeholder="Enter a name..." onChange={(event) => setGroupName(event.target.value)}></input>
+      <form onSubmit={e => e.preventDefault()}>
+        <div className="flex gap-2">
+          <div className="flex-1 bg-mist-700 rounded-xl p-1 flex items-center cursor-text min-w-40">
+            <label htmlFor="new-group-name">
+              <SquarePen className="mx-2" />
+            </label>
+            <input type="text" id="new-group-name" className="bg-mist-700 rounded-full p-1 flex-1 outline-0 mr-2 min-w-0" placeholder="Enter a name..." onChange={(event) => setGroupName(event.target.value)}></input>
+          </div>
+          <button className="disabled:hover:bg-mist-300 bg-mist-300 text-mist-900 disabled:text-mist-800 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl p-1 pr-1.5 cursor-pointer hover:translate-y-0.5 disabled:hover:translate-y-0 transition-all"
+            disabled={!canCreate}
+            onClick={submitCreateNewGroup}>
+            Create
+          </button>
         </div>
-        <button className="disabled:hover:bg-mist-300 bg-mist-300 text-mist-900 disabled:text-mist-800 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl p-1 pr-1.5 cursor-pointer hover:translate-y-0.5 disabled:hover:translate-y-0 transition-all"
-          disabled={!canCreate}
-          onClick={submitCreateNewGroup}>
-          Create
-        </button>
-      </div>
-      {selectedUsers.length > 0 ?
-        <span className="text-mist-300 text-sm mt-2">{selectedUsers.length} selected</span>
-        : null}
-      <div className="mt-2 flex-1 min-h-0 overflow-y-auto">
-        <ul className="flex flex-col gap-2">
-          {knownUsers.map(user => <UserCheckboxItem key={`key-${user.id}`} user={user} setSelectedUsers={setSelectedUsers} />)}
-        </ul>
-      </div>
+        {selectedUsers.length > 0 ?
+          <span className="text-mist-300 text-sm mt-2">{selectedUsers.length} selected</span>
+          : null}
+        <div className="mt-2 flex-1 min-h-0 overflow-y-auto">
+          <ul className="flex flex-col gap-2">
+            {knownUsers.map(user => <UserCheckboxItem key={`key-${user.id}`} user={user} setSelectedUsers={setSelectedUsers} />)}
+          </ul>
+        </div>
+      </form>
     </>
   );
 }

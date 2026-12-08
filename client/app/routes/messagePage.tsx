@@ -1,3 +1,4 @@
+import { ChatHeader } from "~/components/main/ChatHeader";
 import { MessageInputBox } from "~/components/main/MessageInputBox";
 import { useState, useEffect, useRef, useMemo, useLayoutEffect } from "react";
 import { replace, useOutletContext } from "react-router";
@@ -183,6 +184,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
           <LoadingIndicator />
         </div>
       </div> : null}
+      {groupData && user ? <ChatHeader groupData={groupData} currentUserId={user.id} /> : null}
       <div className="flex flex-col h-full gap-2 w-full">
         <div className="flex-1 flex flex-col gap-2 min-w-70 ">
           <div ref={sentinelDivRef} id="scroll-sentinel" className="h-px w-full"></div>
@@ -191,6 +193,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
               key={`message-group-${dateNum}`}
               messages={dateGroupedMessages.get(dateNum)!}
               isDm={groupData.meta.is_dm}
+              users={groupData.users}
               dateNum={String(dateNum)}
               editMode={editModeForId}
               setEditMode={setEditModeForId}

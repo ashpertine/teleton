@@ -1,14 +1,16 @@
 import { useOutletContext } from "react-router";
-import type { MessageWithRead } from "../../../types/api";
+import type { GroupUserWithUser, MessageWithRead } from "../../../types/api";
 import type { UserContext } from "~/routes/routeGuards/common";
 import { MessageBubble } from "./MessageBubble";
+import { avatarTextColors } from "../generic/avatarColors";
 import formatDate from "../helpers/date";
 
-type MessageGroupProps = { 
+type MessageGroupProps = {
   messages: MessageWithRead[],
   isDm: boolean,
+  users: GroupUserWithUser[],
   dateNum: string,
-  editMode: number | null, 
+  editMode: number | null,
   setEditMode: React.Dispatch<React.SetStateAction<number | null>>,
   editMessageValue: string,
   setEditMessageValue: React.Dispatch<React.SetStateAction<string>>,
@@ -16,10 +18,10 @@ type MessageGroupProps = {
   onDelete: (messageId: number) => unknown,
 }
 
-export function MessageGroup({ messages, isDm, dateNum, editMode, setEditMode, editMessageValue, setEditMessageValue, onSave, onDelete }: MessageGroupProps) {
+export function MessageGroup({ messages, isDm, users, dateNum, editMode, setEditMode, editMessageValue, setEditMessageValue, onSave, onDelete }: MessageGroupProps) {
   const { user } = useOutletContext<UserContext>();
   return <div>
-    <div className="text-center my-2 sticky z-9 top-5 mb-4">
+    <div className="text-center my-2 sticky z-9 top-20 mb-4">
       <div>
         <span className="bg-mist-950 text-mist-300 border border-mist-700 shadow-sm p-2 rounded-full">{formatDate(Number(dateNum), true)}</span>
       </div>
@@ -31,6 +33,8 @@ export function MessageGroup({ messages, isDm, dateNum, editMode, setEditMode, e
           messageObj={messageObj}
           isOwner={messageObj.message.userId === user!.id}
           isDm={isDm}
+          senderColor={avatarTextColors[(messageObj.message.userId ?? 0) % avatarTextColors.length]}
+          senderName={users.find(u => u.userId === messageObj.message.userId)?.username ?? "Unknown user"}
           editMode={editMode}
           setEditMode={setEditMode}
           editMessageValue={editMessageValue}

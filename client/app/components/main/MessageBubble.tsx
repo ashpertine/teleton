@@ -7,6 +7,8 @@ type MessageBubbleProps = {
   messageObj: MessageWithRead,
   isOwner: boolean,
   isDm?: boolean,
+  senderName?: string,
+  senderColor?: string,
   editMode: number | null,
   setEditMode: React.Dispatch<React.SetStateAction<number | null>>,
   editMessageValue: string,
@@ -51,7 +53,7 @@ function MessageContent({ messageObj, isOwner, editMode, setEditMode, editMessag
   </>
 }
 
-export function MessageBubble({ messageObj, isOwner, editMode, setEditMode, editMessageValue, setEditMessageValue, isDm = false, onSave, onDelete }: MessageBubbleProps) {
+export function MessageBubble({ messageObj, isOwner, editMode, setEditMode, editMessageValue, setEditMessageValue, isDm = false, senderName, senderColor = "text-mist-200", onSave, onDelete }: MessageBubbleProps) {
   const id = messageObj.message.id;
   const [menuOpen, setMenuOpen] = useState(false);
   const [showAbove, setShowAbove] = useState(false);
@@ -81,10 +83,11 @@ export function MessageBubble({ messageObj, isOwner, editMode, setEditMode, edit
   const baseStyle = "inline-block p-2.5 rounded-[20px] text-sm min-w-30 max-w-45 xl:text-base md:max-w-70 lg:max-w-100 xl:max-w-120";
   const bubble = <div
     ref={bubbleRef}
-    className={`${baseStyle} ${editMode === id ? "w-64 md:w-80 max-w-full" : ""} ${isOwner ? "bg-emerald-600 my-msg" : "bg-mist-500 other-user-msg"} ${messageObj.message.deleted || editMode === id ? "" : "cursor-pointer"}`}
+    className={`${baseStyle} ${editMode === id ? "w-64 md:w-80 max-w-full" : ""} ${isOwner ? "bg-emerald-600 my-msg" : "bg-mist-600 other-user-msg"} ${messageObj.message.deleted || editMode === id ? "" : "cursor-pointer"}`}
     data-msg-id={id}
     onClick={isOwner && !messageObj.message.deleted ? () => { if (editMode !== id) setMenuOpen(!menuOpen) } : undefined}
   >
+    {!isOwner && !isDm && senderName ? <p className={`text-xs font-semibold ${senderColor} truncate select-none mb-0.5`}>{senderName}</p> : null}
     <MessageContent
       messageObj={messageObj}
       isOwner={isOwner}

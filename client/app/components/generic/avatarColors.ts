@@ -7,4 +7,13 @@ const avatarColors = [
   "bg-teal-600",
 ];
 
+export const avatarTextColors = [
+  "text-sky-300",
+  "text-emerald-300",
+  "text-violet-300",
+  "text-rose-300",
+  "text-amber-300",
+  "text-teal-300",
+];
+
 export default avatarColors;
