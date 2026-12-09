@@ -16,13 +16,16 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
 
   // Enter room
   useEffect(() => {
-    console.log(loaderData);
     activeInChatRef.current = false;
+
+    // when entering a newroom, there may be some users from the previous chat still typing,
+    // but the user has already left the room so they won't receiving type_stop events from the previous chat.
+    // so we empty the usersTyping array.
+    setUsersTyping([]);
   }, [loaderData]);
 
   useEffect(() => {
     if (activeInChatRef.current || (!mainSocket || !groupData)) return;
-    console.log("activating");
     mainSocket.emit('group:active', { groupId: groupData.meta.id });
     activeInChatRef.current = true;
   }, [groupData]);

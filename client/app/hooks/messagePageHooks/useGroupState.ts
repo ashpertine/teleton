@@ -20,8 +20,8 @@ export function useGroupState(groupData: GetGroupData | null, setError: React.Di
     const otherUsers = groupData.users.filter(x => x.userId !== user!.id);
     const invitedUsers = otherUsers.filter(user => user.role === "invited");
     const noOfInvitedUsers = invitedUsers.length;
-    if (otherUsers.length === 0 || !thisUser) {
-      setError("Cannot find one or more users while constructing group state.");
+    if (!thisUser) {
+      setError("Cannot find current user while constructing group state.");
       return null;
     }
 

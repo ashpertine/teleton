@@ -14,6 +14,7 @@ import { ConnectedSocketsService } from "./connectedsockets.service.ts";
 
 type GroupEvents = {
   grpListData: "group:new_grp_list_data",
+  grpLeaveData: "group:grp_leave_data",
   newGrpData: "group:new_grp_data",
   newMsgData: 'group:new_msg_data',
   editMsgData: 'group:edit_msg_data',
@@ -46,6 +47,7 @@ export class GroupGateway {
   ) {
     this.events = {
       grpListData: "group:new_grp_list_data",
+      grpLeaveData: "group:grp_leave_data",
       newGrpData: "group:new_grp_data",
       newMsgData: 'group:new_msg_data',
       editMsgData: 'group:edit_msg_data',
@@ -73,7 +75,7 @@ export class GroupGateway {
     // leave all current active rooms
     const rooms = Array.from(client.rooms).filter(room => room.includes(groupKey));
     rooms.forEach(room => client.leave(room))
-    
+
     const room = getRoomName(groupId);
     client.join(room);
     return {
@@ -93,6 +95,17 @@ export class GroupGateway {
 
     return {
       group: groupData
+    };
+  }
+
+  @SubscribeMessage("group:reject_invite")
+  async rejectInvite(@MessageBody() data: JoinGroupDto, @ConnectedSocket() client: Socket) {
+    const userId: number = (client.data.user as SafeUser).id;
+    const groupId: number = data.groupId;
+    await this.groupService.rejectInvite(userId, groupId);
+    const msg = "Successfully rejected invite.";
+    return {
+      message: msg
     };
   }
 

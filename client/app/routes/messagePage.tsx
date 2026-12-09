@@ -1,7 +1,7 @@
 import { ChatHeader } from "~/components/main/ChatHeader";
 import { MessageInputBox } from "~/components/main/MessageInputBox";
 import { useState, useEffect, useRef, useMemo, useLayoutEffect } from "react";
-import { replace, useOutletContext } from "react-router";
+import { replace, useNavigate, useOutletContext } from "react-router";
 import { useSocket } from "~/hooks/SocketHook";
 import type { Route } from "./+types/messagePage";
 import { type UserContext } from "./routeGuards/common";
@@ -64,6 +64,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const sentinelDivRef = useRef<HTMLDivElement | null>(null);
   const scrollMeta = useRef<PreviousScrollMeta | null>(null);
   const isLoadingOlderMsgsRef = useRef<boolean>(false);
+  const navigate = useNavigate();
 
   // others
   const typingDebounceRef = useRef(new EffectDebounce(1000));
@@ -105,6 +106,14 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   function acceptInvite() {
     if (!mainSocket) return;
     mainSocket.emit("group:accept_invite", { groupId: groupData!.meta.id });
+  }
+
+  function rejectInvite() {
+    if (!mainSocket) return;
+    mainSocket.emit("group:reject_invite", { groupId: groupData!.meta.id }, (data: { message: string }) => {
+      console.log(data.message);
+      return navigate('/');
+    });
   }
 
   function saveEditMsg(messageId: number, event: string = "group:edit_msg") {
@@ -214,7 +223,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
           <div className="absolute bottom-full">
             <TypingIndicatorText usersTyping={usersTyping} groupData={groupData} />
           </div>
-          {groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={user!.username} acceptFunc={acceptInvite} rejectFunc={() => { }} /> :
+          {groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={user!.username} acceptFunc={acceptInvite} rejectFunc={rejectInvite} /> :
             <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={sendMsg} />}
         </div>
       </div>
