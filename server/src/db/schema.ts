@@ -46,15 +46,6 @@ export const groupUser = pgTable("group_user", {
 
 export type GroupUser = typeof groupUser.$inferSelect;
 
-export const friend = pgTable("friend", {
-  fromUserId: integer().references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
-  toUserId: integer().references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
-  has_accepted: boolean().default(false),
-  created_at: timestamp().defaultNow(),
-}, (table) => [primaryKey({ columns: [table.fromUserId, table.toUserId] })]);
-
-export type Friend = typeof friend.$inferSelect;
-
 export const message = pgTable("message", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   userId: integer().references(() => user.id, { onDelete: 'set null', onUpdate: 'cascade' }),
@@ -78,5 +69,29 @@ export const readMessage = pgTable("read_message", {
 }, (table) => [
   primaryKey({ columns: [table.readByUserId, table.messageId] })
 ]);
-
 export type ReadMessage = typeof readMessage.$inferSelect;
+
+export const grpActivityActionEnum = pgEnum('group_action', [ 'INVITE_REJECT', 'INVITE_ACCEPT', 'ADMIN_SET', 'ADMIN_UNSET', 'MEMBER_LEAVE', 'MEMBER_INVITE' ]);
+
+export const groupActivityLog = pgTable("group_activity_log", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  groupId: integer().notNull().references(() => group.id, { onDelete: "cascade", onUpdate: "cascade"}),
+  actionUserId: integer().references(() => user.id, { onDelete: "set null", onUpdate: "cascade"}),
+  targetUserId: integer().references(() => user.id,  {onDelete: "set null", onUpdate: "cascade"}),
+  action: grpActivityActionEnum().notNull(),
+  created_at: timestamp().defaultNow().notNull()
+});
+
+export type GroupActivityLog = typeof groupActivityLog.$inferSelect;
+export type ActivityAction = (typeof grpActivityActionEnum.enumValues)[number];
+
+export const blockedUser = pgTable("blocked_user", {
+  fromUserId: integer().references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
+  toUserId: integer().references(() => user.id, {onDelete: "cascade", "onUpdate": "cascade" }),
+  dmId: integer().references(() => group.id, { onDelete: "set null", "onUpdate": "cascade"}),
+  created_at: timestamp().defaultNow().notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.fromUserId, table.toUserId]})
+]);
+
+export type BlockedUser = typeof blockedUser.$inferSelect;

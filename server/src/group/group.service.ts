@@ -1,19 +1,20 @@
 import { HttpException, HttpStatus, Injectable, InternalServerErrorException } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { group, Group, groupUser, user, GroupUser, SafeUser } from "../db/schema.ts";
+import { group, Group, groupUser, user, GroupUser, SafeUser, groupActivityLog, GroupActivityLog, blockedUser } from "../db/schema.ts";
 import type { GetGroupData, GroupListItem } from "../types/custom.js";
 import { eq, and, getColumns, inArray, not } from "drizzle-orm";
 import { UserService } from "../users/user.service.ts";
 import { DatabaseError } from "pg";
 import { MessageService } from "../message/message.service.ts";
-import { GroupAccessService } from "./group-access.service.ts";
-import { TypingService } from "./typing.service.ts";
+import { GroupAccessService } from "../access/group-access.service.ts";
+import { BlockedUserService } from "../access/blockeduser.service.ts";
 
 @Injectable()
 export class GroupService {
   constructor(@InjectDrizzle() private readonly db: NodePgDatabase,
     private userService: UserService,
+    private blockedUserSerivce: BlockedUserService,
     private messageService: MessageService,
     private groupAccessService: GroupAccessService
   ) { }
@@ -64,6 +65,7 @@ export class GroupService {
     const dmKey = `${Math.min(fromUserId, toUserId)}:${Math.max(fromUserId, toUserId)}`;
     try {
       const created = await this.db.transaction(async (tx) => {
+        const now = new Date();
         const created = (await tx.insert(group).values({ name: null, is_dm: true, dm_key: dmKey }).onConflictDoNothing({ target: group.dm_key }).returning())[0];
         if (!created) {
           const existing = (await tx.select().from(group).where(eq(group.dm_key, dmKey)).limit(1))[0];
@@ -72,8 +74,12 @@ export class GroupService {
         }
 
         await tx.insert(groupUser).values([
-          { groupId: created.id, userId: fromUserId, role: "admin", joined_at: new Date() },
+          { groupId: created.id, userId: fromUserId, role: "admin", joined_at: now },
           { groupId: created.id, userId: toUserId, role: "invited" }
+        ]);
+
+        await tx.insert(groupActivityLog).values([
+          { groupId: created.id, actionUserId: fromUserId, targetUserId: toUserId, action: "MEMBER_INVITE", created_at: now },
         ]);
 
         return created;
@@ -114,10 +120,14 @@ export class GroupService {
           }).returning())[0];
 
         if (!created) throw new InternalServerErrorException("Error while creating group.");
-        const values = [...toUserIds.map(_ => { return { groupId: created.id, userId: _, role: "invited" } as GroupUser }),
-        { groupId: created.id, userId: fromUserId, role: "admin" } as GroupUser]
+        const values = [...toUserIds.map(id => ({ groupId: created.id, userId: id, role: "invited" })),
+        { groupId: created.id, userId: fromUserId, role: "admin" }] as GroupUser[]
 
         await tx.insert(groupUser).values(values);
+
+        await tx.insert(groupActivityLog).values(toUserIds.map(id => 
+          ({ groupId: created.id, actionUserId: fromUserId, targetUserId: id, action: "MEMBER_INVITE" })
+        ) as GroupActivityLog[]);
 
         return created;
       })
@@ -157,5 +167,42 @@ export class GroupService {
     if (!joinedMember) throw new HttpException("User not found.", HttpStatus.BAD_REQUEST);
 
     return joinedMember;
+  }
+
+  async rejectInvite(userId: number, groupId: number): Promise<number> {
+    const group = await this.findGroupWithAuthorize(userId, groupId);
+    if(!group.is_dm) return this.rejectDmInvite(userId, groupId);
+    else return this.rejectGroupInvite(userId, groupId);
+  }
+
+  private async rejectDmInvite(userId: number, groupId: number) {
+    const groupUserRecord = await this.groupAccessService.findGroupUserByGroup(userId, groupId);
+    if (!groupUserRecord) throw new HttpException("You haven't been invited to this DM.", HttpStatus.BAD_REQUEST);
+    else if (groupUserRecord.group_user.role !== "invited") throw new HttpException("You are already in the group.", HttpStatus.BAD_REQUEST);
+
+    await this.db.transaction(async tx => {
+      const otherUser = (await tx.select().from(groupUser).where(eq(groupUser.groupId, groupId))).filter(gu => gu.userId !== userId && gu.role === "admin")[0];
+      if(!otherUser || !otherUser.userId) throw new HttpException("Error finding other DM creator.", HttpStatus.NOT_FOUND);
+
+      await tx.delete(groupUser).where(and(eq(groupUser.userId, userId), eq(groupUser.groupId, groupId)));
+      await tx.insert(groupActivityLog).values([{ groupId, actionUserId: userId, targetUserId: null, action: "INVITE_REJECT" }]);
+
+      await this.blockedUserSerivce.add(userId, otherUser.userId)
+    });
+
+    return groupId;
+  }
+
+  private async rejectGroupInvite(userId: number, groupId: number) {
+    const groupUserRecord = await this.groupAccessService.findGroupUserByGroup(userId, groupId);
+    if (!groupUserRecord) throw new HttpException("You haven't been invited to this Group.", HttpStatus.BAD_REQUEST);
+    else if (groupUserRecord.group_user.role !== "invited") throw new HttpException("You are already in the group.", HttpStatus.BAD_REQUEST);
+
+    await this.db.transaction(async tx => {
+      await tx.delete(groupUser).where(and(eq(groupUser.userId, userId), eq(groupUser.groupId, groupId)));
+      await tx.insert(groupActivityLog).values([{ groupId, actionUserId: userId, targetUserId: null, action: "INVITE_REJECT" }]);
+    });
+
+    return groupId;
   }
 }

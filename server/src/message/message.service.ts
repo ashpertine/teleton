@@ -4,9 +4,8 @@ import { NodePgDatabase, NodePgQueryResultHKT } from "drizzle-orm/node-postgres"
 import { Message, message, ReadMessage, readMessage } from "../db/schema.ts";
 import { DatabaseError } from "pg";
 import { DrizzleQueryError, eq, desc, and, gte, lt, asc, gt, inArray, EmptyRelations } from "drizzle-orm";
-import { GroupAccessService } from "../group/group-access.service.ts";
-import type { MessageData, MessageWithRead } from "../types/custom.js";
-import { PgAsyncTransaction } from "drizzle-orm/pg-core";
+import { GroupAccessService } from "../access/group-access.service.ts";
+import type { DbOrTx, MessageData, MessageWithRead } from "../types/custom.js";
 
 @Injectable()
 export class MessageService {
@@ -44,11 +43,11 @@ export class MessageService {
   }
 
   private async findMessagesWithReadRecords(groupId: number,
-    txObj: PgAsyncTransaction<NodePgQueryResultHKT, EmptyRelations> | null,
+    executor: DbOrTx = this.db,
     limit: number,
     nextCursor: number | null,
     messageIds: number[] = []): Promise<{ message: Message, read_message: ReadMessage | null }[]> {
-    const messageResults = (await (txObj ? txObj : this.db).select().from(message)
+    const messageResults = (await executor.select().from(message)
       .leftJoin(readMessage, eq(message.id, readMessage.messageId))
       .where(
         and(
@@ -144,7 +143,7 @@ export class MessageService {
   }
 
   async findMessagesByGroup(groupId: number, limit: number, nextCursor: number | null, messageIds: number[] = []): Promise<MessageWithRead[]> {
-    const messageResults = await this.findMessagesWithReadRecords(groupId, null, limit, nextCursor, messageIds);
+    const messageResults = await this.findMessagesWithReadRecords(groupId, this.db, limit, nextCursor, messageIds);
     return this.buildMessageReadsArr(messageResults);
   }
 }

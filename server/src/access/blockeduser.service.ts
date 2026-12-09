@@ -1,0 +1,42 @@
+import { Injectable } from "@nestjs/common";
+import { InjectDrizzle } from "@nestjs/drizzle";
+import { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { blockedUser } from "../db/schema.ts";
+import { type DbOrTx } from "../types/custom.ts";
+import { and, eq, or } from "drizzle-orm";
+
+@Injectable()
+export class BlockedUserService {
+  constructor(@InjectDrizzle() private readonly db: NodePgDatabase) {}
+
+  async add(fromUserId: number, toUserId: number, executor: DbOrTx = this.db) {
+    await executor.insert(blockedUser).values([{ fromUserId, toUserId }]);
+  }
+
+  async hasBlocked(firstUserId: number, secondUserId: number, executor: DbOrTx = this.db) {
+    return !!((await executor.select().from(blockedUser).where(
+      and(eq(blockedUser.fromUserId, firstUserId), eq(blockedUser.toUserId, secondUserId))
+      ).limit(1))[0] ?? null);
+  }
+
+  async hasBlockedDm(userId: number, groupId: number, executor: DbOrTx = this.db) {
+    return (await executor.select().from(blockedUser).where(
+      or(
+        and(eq(blockedUser.fromUserId, userId), eq(blockedUser.dmId, groupId)),
+        and(eq(blockedUser.toUserId, userId), eq(blockedUser.dmId, groupId))
+      )
+    ).limit(1))[0] ?? null;
+  }
+
+  async hasBlockedBetween(firstUserId: number, secondUserId: number, executor: DbOrTx = this.db) {
+    return !!((await executor.select().from(blockedUser).where(
+      or(and(eq(blockedUser.fromUserId, firstUserId), eq(blockedUser.toUserId, secondUserId)), 
+         and(eq(blockedUser.fromUserId, secondUserId), eq(blockedUser.toUserId, firstUserId))
+        )
+      ).limit(1))[0] ?? null);
+    }
+
+  async getBlockedUsers(userId: number, executor: DbOrTx = this.db) {
+    return (await executor.select().from(blockedUser).where(eq(blockedUser.fromUserId, userId))).map(bu => bu.toUserId);
+  }
+}

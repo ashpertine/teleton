@@ -3,12 +3,13 @@ import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { group, groupUser, user } from "../db/schema.ts";
 import { eq, and, type SQL } from "drizzle-orm";
-import { GroupUserWithUser } from "../types/custom.js";
+import { GroupUserWithUser } from "../types/custom.ts";
+import { BlockedUserService } from "./blockeduser.service.ts";
 
 
 @Injectable()
 export class GroupAccessService {
-  constructor(@InjectDrizzle() private readonly db: NodePgDatabase) { }
+  constructor(@InjectDrizzle() private readonly db: NodePgDatabase, private readonly blockedUserService: BlockedUserService) { }
 
   async findGroup(groupId: number) {
     return (await this.db.select().from(group).where(eq(group.id, groupId)).limit(1))[0] ?? null;
@@ -40,6 +41,11 @@ export class GroupAccessService {
     if (!grpUser) throw new HttpException(missingMsg, HttpStatus.NOT_FOUND);
     const group = await this.findGroup(groupId);
     if (!group) throw new HttpException(missingMsg, HttpStatus.NOT_FOUND);
+    
+    // two users blocked; can't send messages to each other.
+    if(group.is_dm && (await this.blockedUserService.hasBlockedDm(userId, groupId))) {
+      throw new HttpException("You cannot interact with this user.", HttpStatus.BAD_REQUEST);
+    }
 
     return { grpUser, group };
   }

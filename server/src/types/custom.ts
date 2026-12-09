@@ -1,4 +1,6 @@
-import { type GroupUser, type Group, type User, type SafeUser } from "../db/schema.ts"
+import type { GroupUser, Group, User, SafeUser, Message, ReadMessage } from "../db/schema.ts"
+import type { NodePgDatabase, NodePgQueryResultHKT } from "drizzle-orm/node-postgres"
+import type { PgAsyncDatabase } from "drizzle-orm/pg-core"
 
 export type GetGroupData = {
   meta: Group,
@@ -8,7 +10,7 @@ export type GetGroupData = {
 
 export type MessageData = {
   messages: MessageWithRead[],
-  nextCursor: number,
+  nextCursor: number | null,
   moreMessages: boolean,
 }
 
@@ -26,3 +28,6 @@ export type GroupListItem = {
   group: Group, 
   withUser: SafeUser | null 
 }
+
+export type DB = NodePgDatabase<any>;
+export type DbOrTx = PgAsyncDatabase<NodePgQueryResultHKT, any>;

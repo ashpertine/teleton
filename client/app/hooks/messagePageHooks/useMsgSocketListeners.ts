@@ -16,11 +16,13 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
 
   // Enter room
   useEffect(() => {
+    console.log(loaderData);
     activeInChatRef.current = false;
   }, [loaderData]);
 
   useEffect(() => {
     if (activeInChatRef.current || (!mainSocket || !groupData)) return;
+    console.log("activating");
     mainSocket.emit('group:active', { groupId: groupData.meta.id });
     activeInChatRef.current = true;
   }, [groupData]);

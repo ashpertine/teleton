@@ -6,7 +6,7 @@ import { JwtAuthGuard } from "../auth/jwt.guard.ts";
 import { NewDmDto, newGrpDto } from "./group.dto.ts";
 import { MessageService } from "../message/message.service.ts";
 import { GroupGateway } from "./group.gateway.ts";
-import { GroupAccessService } from "./group-access.service.ts";
+import { GroupAccessService } from "../access/group-access.service.ts";
 
 @Controller('/group')
 export class GroupController {

@@ -7,7 +7,7 @@ import { GroupService } from "./group.service.ts";
 import { Socket, Server } from "socket.io";
 import { SafeUser } from "../db/schema.ts";
 import { MessageService } from "../message/message.service.ts";
-import { GroupAccessService } from "./group-access.service.ts";
+import { GroupAccessService } from "../access/group-access.service.ts";
 import { TypingService } from "./typing.service.ts";
 import { GroupListItem } from "../types/custom.js";
 import { ConnectedSocketsService } from "./connectedsockets.service.ts";
@@ -22,8 +22,10 @@ type GroupEvents = {
   readMsgData: 'group:read_msg_data'
 }
 
+const groupKey = 'group-';
+
 function getRoomName(groupId: number) {
-  return `group-${groupId}`;
+  return `${groupKey}${groupId}`;
 }
 
 @UseFilters(new HttpToWsExceptionFilter)
@@ -68,6 +70,10 @@ export class GroupGateway {
     const groupUser = await this.groupAccessService.findGroupUserByGroup(userId, groupId);
     if (!groupUser) throw new WsException("You cannot join this chat.");
 
+    // leave all current active rooms
+    const rooms = Array.from(client.rooms).filter(room => room.includes(groupKey));
+    rooms.forEach(room => client.leave(room))
+    
     const room = getRoomName(groupId);
     client.join(room);
     return {

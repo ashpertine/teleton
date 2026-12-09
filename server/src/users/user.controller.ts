@@ -2,7 +2,7 @@ import { Controller, Get, Req, Query, UseGuards, Param, HttpException, HttpStatu
 import { JwtAuthGuard } from "../auth/jwt.guard.ts";
 import { UserService } from "./user.service.ts";
 import type { Request } from "express";
-import { GroupAccessService } from "../group/group-access.service.ts";
+import { GroupAccessService } from "../access/group-access.service.ts";
 
 @Controller('/user')
 export class UserController {
