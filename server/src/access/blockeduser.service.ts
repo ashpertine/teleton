@@ -7,16 +7,17 @@ import { and, eq, or } from "drizzle-orm";
 
 @Injectable()
 export class BlockedUserService {
-  constructor(@InjectDrizzle() private readonly db: NodePgDatabase) {}
+  constructor(@InjectDrizzle() private readonly db: NodePgDatabase) { }
 
-  async add(fromUserId: number, toUserId: number, executor: DbOrTx = this.db) {
-    await executor.insert(blockedUser).values([{ fromUserId, toUserId }]);
+  async add(fromUserId: number, toUserId: number, dmId: number | null, executor: DbOrTx = this.db) {
+
+    await executor.insert(blockedUser).values([{ fromUserId, toUserId, dmId }]);
   }
 
   async hasBlocked(firstUserId: number, secondUserId: number, executor: DbOrTx = this.db) {
     return !!((await executor.select().from(blockedUser).where(
       and(eq(blockedUser.fromUserId, firstUserId), eq(blockedUser.toUserId, secondUserId))
-      ).limit(1))[0] ?? null);
+    ).limit(1))[0] ?? null);
   }
 
   async hasBlockedDm(userId: number, groupId: number, executor: DbOrTx = this.db) {
@@ -30,11 +31,11 @@ export class BlockedUserService {
 
   async hasBlockedBetween(firstUserId: number, secondUserId: number, executor: DbOrTx = this.db) {
     return !!((await executor.select().from(blockedUser).where(
-      or(and(eq(blockedUser.fromUserId, firstUserId), eq(blockedUser.toUserId, secondUserId)), 
-         and(eq(blockedUser.fromUserId, secondUserId), eq(blockedUser.toUserId, firstUserId))
-        )
-      ).limit(1))[0] ?? null);
-    }
+      or(and(eq(blockedUser.fromUserId, firstUserId), eq(blockedUser.toUserId, secondUserId)),
+        and(eq(blockedUser.fromUserId, secondUserId), eq(blockedUser.toUserId, firstUserId))
+      )
+    ).limit(1))[0] ?? null);
+  }
 
   async getBlockedUsers(userId: number, executor: DbOrTx = this.db) {
     return (await executor.select().from(blockedUser).where(eq(blockedUser.fromUserId, userId))).map(bu => bu.toUserId);

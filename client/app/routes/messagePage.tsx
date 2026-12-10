@@ -24,6 +24,7 @@ import { useMsgPageScrollBottomBehavior } from "~/hooks/messagePageHooks/useMsgP
 import { useReadMsg } from "~/hooks/messagePageHooks/useReadMsg";
 import type { MessagePageLoaderProps } from "../../types/pages";
 import { useMsgSocketListeners } from "~/hooks/messagePageHooks/useMsgSocketListeners";
+import { Modal, ModalActionContent } from "~/components/generic/Modal";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const groupId = params.groupId;
@@ -49,6 +50,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { message, group } = loaderData;
   const activeInChatRef = useRef(false);
 
+  const [showModal, setShowModal] = useState<boolean>(true);
   const [editModeForId, setEditModeForId] = useState<number | null>(null);
   const [editMessageValue, setEditMessageValue] = useState("");
   const [messageValue, setMessageValue] = useState("");
@@ -175,7 +177,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { atBottom, scrollToBottom } = useMsgPageScrollBottomBehavior(groupData, initLoading, mainDivRef);
   const { usersTyping } = useMsgSocketListeners(groupData, setGroupData, loaderData, activeInChatRef, mainSocket);
   useActionOnScrollTop(groupData?.messageData.messages, mainDivRef, sentinelDivRef, scrollMeta, isLoadingOlderMsgsRef, getScrollMessages);
-  useTypingIndicator(groupData, messageValue, isTypingRef, typingDebounceRef, mainSocket);
+  useTypingIndicator(groupData, groupState, messageValue, isTypingRef, typingDebounceRef, mainSocket);
   useReadMsg(groupData, msgsToReadRef, mainDivRef, mainSocket);
 
   if (initLoading) {
@@ -213,6 +215,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
             />
           )) : null}
         </div>
+        < Modal children={<ModalActionContent action={() => { }} title={"Test Modal"} description={"Are you sure you want to this?"} />} show={showModal} setShow={setShowModal} />
         <div className="sticky bottom-0 w-full z-10">
           {!atBottom ? <div className="absolute bottom-full flex w-full justify-center">
             <ScrollToBottom scroll={scrollToBottom} />

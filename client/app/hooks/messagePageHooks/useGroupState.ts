@@ -6,6 +6,8 @@ import type { UserContext } from "~/routes/routeGuards/common";
 export type GroupState = { // object used to dynamically show components and information to the user
   infoMsg?: string,
   inputComp: "acceptPrompt" | "msgBox"
+  dmInactive: boolean
+  dmblockedByOtherUser: boolean
 }
 
 export function useGroupState(groupData: GetGroupData | null, setError: React.Dispatch<React.SetStateAction<string | null>>) {
@@ -13,12 +15,17 @@ export function useGroupState(groupData: GetGroupData | null, setError: React.Di
   const { user } = useOutletContext<UserContext>();
 
   function getGroupState() {
-    if (!groupData) return null;
+    if (!groupData || !user) return null;
 
     let stateObj = {} as GroupState;
-    const thisUser = groupData.users.find(x => x.userId === user!.id);
-    const otherUsers = groupData.users.filter(x => x.userId !== user!.id);
+    const thisUser = groupData.users.find(x => x.userId === user.id);
+    const otherUsers = groupData.users.filter(x => x.userId !== user.id);
     const invitedUsers = otherUsers.filter(user => user.role === "invited");
+    const activeUsers = groupData.users.filter(user => user.role !== "left");
+    const dmInactive = activeUsers.length < 2;
+
+    const dmblockedByOtherUser = dmInactive && groupData.meta.is_dm && !activeUsers.some(u => u.userId === user.id) ? true : false;
+
     const noOfInvitedUsers = invitedUsers.length;
     if (!thisUser) {
       setError("Cannot find current user while constructing group state.");
@@ -41,13 +48,15 @@ export function useGroupState(groupData: GetGroupData | null, setError: React.Di
       }
     }
 
+    stateObj.dmInactive = dmInactive;
+    stateObj.dmblockedByOtherUser = dmblockedByOtherUser;
     return stateObj;
   }
 
   // Choose which box component to use or whether to show an info message
   useEffect(() => {
     setGroupState(getGroupState());
-  }, [groupData]);
+  }, [groupData, user]);
 
   return { groupState, setGroupState };
 }

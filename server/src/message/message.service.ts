@@ -23,7 +23,7 @@ export class MessageService {
   async insertNewMessage(userId: number, groupId: number, content: string): Promise<MessageWithRead> {
     if (content === "") throw new HttpException("Content should not be empty", HttpStatus.BAD_REQUEST);
     try {
-      const { grpUser } = await this.groupAccessService.handleGroupAccess(userId, groupId);
+      const { grpUser } = await this.groupAccessService.handleGroupAccessWithBlocked(userId, groupId);
       if (grpUser.role === "invited")
         throw new HttpException("You need to accept the invitation before you can send messages.", HttpStatus.BAD_REQUEST);
 
@@ -84,7 +84,7 @@ export class MessageService {
     if (!deleted && content === "") throw new HttpException("Content should not be empty", HttpStatus.BAD_REQUEST);
     const now = new Date();
     const foundMessage = this.validateAndReturnMessage((await this.db.select().from(message).where(eq(message.id, messageId)).limit(1))[0] ?? null, userId, true);
-    const { grpUser } = await this.groupAccessService.handleGroupAccess(userId, foundMessage.groupId!);
+    const { grpUser } = await this.groupAccessService.handleGroupAccessWithBlocked(userId, foundMessage.groupId!);
     if (grpUser.role === "invited")
       throw new HttpException("You need to accept the invitation before you can modify messages.", HttpStatus.BAD_REQUEST);
 
@@ -110,7 +110,7 @@ export class MessageService {
 
   async setMessagesAsRead(groupId: number, userId: number, messageIds: number[]): Promise<MessageWithRead[]> {
     try {
-      await this.groupAccessService.handleGroupAccess(userId, groupId);
+      await this.groupAccessService.handleGroupAccessWithBlocked(userId, groupId);
       const now = new Date();
       const messages = await this.db.select().from(message).where(inArray(message.id, messageIds));
       if (messages.find(msg => msg.userId === userId)) {

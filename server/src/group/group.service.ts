@@ -125,7 +125,7 @@ export class GroupService {
 
         await tx.insert(groupUser).values(values);
 
-        await tx.insert(groupActivityLog).values(toUserIds.map(id => 
+        await tx.insert(groupActivityLog).values(toUserIds.map(id =>
           ({ groupId: created.id, actionUserId: fromUserId, targetUserId: id, action: "MEMBER_INVITE" })
         ) as GroupActivityLog[]);
 
@@ -171,7 +171,7 @@ export class GroupService {
 
   async rejectInvite(userId: number, groupId: number): Promise<number> {
     const group = await this.findGroupWithAuthorize(userId, groupId);
-    if(!group.is_dm) return this.rejectDmInvite(userId, groupId);
+    if (group.is_dm) return this.rejectDmInvite(userId, groupId);
     else return this.rejectGroupInvite(userId, groupId);
   }
 
@@ -182,12 +182,12 @@ export class GroupService {
 
     await this.db.transaction(async tx => {
       const otherUser = (await tx.select().from(groupUser).where(eq(groupUser.groupId, groupId))).filter(gu => gu.userId !== userId && gu.role === "admin")[0];
-      if(!otherUser || !otherUser.userId) throw new HttpException("Error finding other DM creator.", HttpStatus.NOT_FOUND);
+      if (!otherUser || !otherUser.userId) throw new HttpException("Error finding other DM creator.", HttpStatus.NOT_FOUND);
 
-      await tx.delete(groupUser).where(and(eq(groupUser.userId, userId), eq(groupUser.groupId, groupId)));
+      await tx.update(groupUser).set({ role: "left", }).where(and(eq(groupUser.userId, userId), eq(groupUser.groupId, groupId)));
       await tx.insert(groupActivityLog).values([{ groupId, actionUserId: userId, targetUserId: null, action: "INVITE_REJECT" }]);
 
-      await this.blockedUserSerivce.add(userId, otherUser.userId)
+      await this.blockedUserSerivce.add(userId, otherUser.userId, groupId, tx);
     });
 
     return groupId;

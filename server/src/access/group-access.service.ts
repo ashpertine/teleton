@@ -41,10 +41,19 @@ export class GroupAccessService {
     if (!grpUser) throw new HttpException(missingMsg, HttpStatus.NOT_FOUND);
     const group = await this.findGroup(groupId);
     if (!group) throw new HttpException(missingMsg, HttpStatus.NOT_FOUND);
-    
+
+    return { grpUser, group };
+  }
+
+  async handleGroupAccessWithBlocked(userId: number, groupId: number) {
+    const { grpUser, group } = await this.handleGroupAccess(userId, groupId);
+    if (!group.is_dm) return { grpUser, group };
     // two users blocked; can't send messages to each other.
-    if(group.is_dm && (await this.blockedUserService.hasBlockedDm(userId, groupId))) {
-      throw new HttpException("You cannot interact with this user.", HttpStatus.BAD_REQUEST);
+    const blocked = await this.blockedUserService.hasBlockedDm(userId, groupId);
+    if (blocked) {
+      // the other user blocked this person.
+      const blockedByOtherUser = blocked.toUserId === userId;
+      throw new HttpException(blockedByOtherUser ? "You cannot interact with this user." : "You cannot interact with this user. Please review your blocked user list.", HttpStatus.BAD_REQUEST);
     }
 
     return { grpUser, group };
