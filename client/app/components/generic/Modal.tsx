@@ -23,7 +23,7 @@ export function ModalContent({ action, title, description, setShow, show }: { ac
       </p>
       {action ? <div className="self-end mt-auto flex gap-2">
         <button type="button" className={`bg-mist-600  ${buttonStyle}`} onClick={() => setShow(false)} ref={closeButtonRef}>Close</button>
-        <button type="button" className={`bg-mist-50 text-mist-900 ${buttonStyle}`}>Confirm</button>
+        <button type="button" className={`bg-mist-50 text-mist-900 ${buttonStyle}`} onClick={() => action()}>Confirm</button>
       </div> :
         <button type="button" className={`bg-mist-600  self-end mt-auto ${buttonStyle}`} onClick={() => setShow(false)} ref={closeButtonRef}>Ok</button>
       }

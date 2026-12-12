@@ -96,6 +96,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   }, [editModeForId]);
 
   function sendMsg() {
+    if (!messageValue.length || !mainSocket || !user) return;
     const messageVal = messageValue;
     setMessageValue("");
 
@@ -105,7 +106,6 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       return;
     }
 
-    if (!messageValue.length || !mainSocket || !user) return;
 
     mainSocket.emit("group:new_msg", { messageValue: messageVal, userId: user.id, groupId: groupData!.meta.id });
     mainSocket.emit("group:type_stop", { groupId: groupData!.meta.id }, () => {
@@ -121,7 +121,6 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   function rejectInvite() {
     if (!mainSocket) return;
     mainSocket.emit("group:reject_invite", { groupId: groupData!.meta.id }, (data: { message: string }) => {
-      console.log(data.message);
       return navigate('/');
     });
   }
@@ -223,7 +222,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
             />
           )) : null}
         </div>
-        <ModalContent action={(() => { })} show={showModal} setShow={setShowModal} title={""} description={modalDescription} />
+        <ModalContent show={showModal} setShow={setShowModal} title={""} description={modalDescription} />
         <div className="sticky bottom-0 w-full z-10">
           {!atBottom ? <div className="absolute bottom-full flex w-full justify-center">
             <ScrollToBottom scroll={scrollToBottom} />
@@ -234,7 +233,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
           <div className="absolute bottom-full">
             <TypingIndicatorText usersTyping={usersTyping} groupData={groupData} />
           </div>
-          {groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt username={user!.username} acceptFunc={acceptInvite} rejectFunc={rejectInvite} /> :
+          {groupState && groupState.inputComp === "acceptPrompt" ? <AcceptChatPrompt isDm={groupData!.meta.is_dm} username={user!.username} acceptFunc={acceptInvite} rejectFunc={rejectInvite} /> :
             <MessageInputBox messageValue={messageValue} setMessageValue={setMessageValue} submitFunc={sendMsg} />}
         </div>
       </div>

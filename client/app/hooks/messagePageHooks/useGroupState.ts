@@ -38,7 +38,9 @@ export function useGroupState(groupData: GetGroupData | null, setError: React.Di
       stateObj.inputComp = "msgBox";
     }
 
-    if (noOfInvitedUsers > 0 && thisUser.role !== "invited") {
+    if (thisUser.role === "left") {
+      stateObj.infoMsg = groupData.meta.is_dm ? "You are currently unable to message this user. Review your blocked user list." : "You have left this group chat.";
+    } else if (noOfInvitedUsers > 0 && thisUser.role !== "invited") {
       if (noOfInvitedUsers === 1) {
         stateObj.infoMsg = `${invitedUsers[0]!.username} has been invited to your chat.`;
       } else if (noOfInvitedUsers === 2) {
