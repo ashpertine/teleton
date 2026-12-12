@@ -24,7 +24,7 @@ import { useMsgPageScrollBottomBehavior } from "~/hooks/messagePageHooks/useMsgP
 import { useReadMsg } from "~/hooks/messagePageHooks/useReadMsg";
 import type { MessagePageLoaderProps } from "../../types/pages";
 import { useMsgSocketListeners } from "~/hooks/messagePageHooks/useMsgSocketListeners";
-import { Modal, ModalActionContent } from "~/components/generic/Modal";
+import { Modal, ModalContent } from "~/components/generic/Modal";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const groupId = params.groupId;
@@ -50,7 +50,8 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const { message, group } = loaderData;
   const activeInChatRef = useRef(false);
 
-  const [showModal, setShowModal] = useState<boolean>(true);
+  const [showModal, setShowModal] = useState<boolean>(false);
+  const [modalDescription, setModalDescription] = useState<string>("");
   const [editModeForId, setEditModeForId] = useState<number | null>(null);
   const [editMessageValue, setEditMessageValue] = useState("");
   const [messageValue, setMessageValue] = useState("");
@@ -95,11 +96,18 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   }, [editModeForId]);
 
   function sendMsg() {
-    if (!messageValue.length || !mainSocket || !user) return;
-    const tempMessageVal = messageValue;
+    const messageVal = messageValue;
     setMessageValue("");
 
-    mainSocket.emit("group:new_msg", { messageValue: tempMessageVal, userId: user.id, groupId: groupData!.meta.id });
+    if (groupState && groupState.dmInactive) {
+      setModalDescription(groupState.dmBlockedByOtherUser ? "You cannot interact with this user." : "You cannot interact with this user. Please review your blocked user list.");
+      setShowModal(true);
+      return;
+    }
+
+    if (!messageValue.length || !mainSocket || !user) return;
+
+    mainSocket.emit("group:new_msg", { messageValue: messageVal, userId: user.id, groupId: groupData!.meta.id });
     mainSocket.emit("group:type_stop", { groupId: groupData!.meta.id }, () => {
       isTypingRef.current = false;
     });
@@ -215,7 +223,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
             />
           )) : null}
         </div>
-        < Modal children={<ModalActionContent action={() => { }} title={"Test Modal"} description={"Are you sure you want to this?"} />} show={showModal} setShow={setShowModal} />
+        <ModalContent action={(() => { })} show={showModal} setShow={setShowModal} title={""} description={modalDescription} />
         <div className="sticky bottom-0 w-full z-10">
           {!atBottom ? <div className="absolute bottom-full flex w-full justify-center">
             <ScrollToBottom scroll={scrollToBottom} />

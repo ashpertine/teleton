@@ -1,22 +1,38 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import buttonStyle from "./ButtonStyle";
 
 type ModalProps = {
   show: boolean,
   setShow: React.Dispatch<React.SetStateAction<boolean>>,
-  children: React.ReactNode;
 }
 
-export function ModalActionContent({ action, title, description }: { action: (...args: unknown[]) => unknown, title: string, description?: string }) {
-  return <div className="text-mist-50">
-    <h3 className="text-xl overflow-hidden text-ellipsis text-nowrap wrap-break-word">{title}</h3>
-    <p className="text-mist-300 wrap-break-word">
-      {description}
-    </p>
-  </div>
+export function ModalContent({ action, title, description, setShow, show }: { action?: (...args: unknown[]) => unknown, title: string, description?: string } & ModalProps) {
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const closeButton = closeButtonRef.current;
+    if (!closeButton) return;
+    if (show) closeButton.focus();
+  }, [show])
+
+  return <Modal show={show} setShow={setShow}>
+    <div className="text-mist-50 h-full flex flex-col">
+      <h3 className="text-xl overflow-hidden text-ellipsis text-nowrap wrap-break-word">{title}</h3>
+      <p className="text-mist-300 wrap-break-word mb-5">
+        {description}
+      </p>
+      {action ? <div className="self-end mt-auto flex gap-2">
+        <button type="button" className={`bg-mist-600  ${buttonStyle}`} onClick={() => setShow(false)} ref={closeButtonRef}>Close</button>
+        <button type="button" className={`bg-mist-50 text-mist-900 ${buttonStyle}`}>Confirm</button>
+      </div> :
+        <button type="button" className={`bg-mist-600  self-end mt-auto ${buttonStyle}`} onClick={() => setShow(false)} ref={closeButtonRef}>Ok</button>
+      }
+    </div>
+  </Modal>
 }
 
 
-export function Modal({ show, setShow, children }: ModalProps) {
+export function Modal({ show, setShow, children }: ModalProps & { children: React.ReactNode }) {
   function escapeListener(event: KeyboardEvent) {
     if (event.key === "Escape") {
       setShow(false);
@@ -28,9 +44,9 @@ export function Modal({ show, setShow, children }: ModalProps) {
     return () => window.removeEventListener("keydown", escapeListener);
   }, [show])
 
-  return show ? <div className="fixed z-99 inset-0 bg-mist-950/75 animate-fade-slide-in flex flex-col justify-center items-center p-2" onClick={() => setShow(false)}>
-    <div className={`w-full h-1/3 md:w-1/2 lg:w-1/3 bg-mist-700 shadow-md rounded-md p-4`}>
+  return show ? <div className="fixed z-99 inset-0 bg-mist-950/75 animate-fade-slide-in flex flex-col justify-center items-center p-2" onClick={() => { setShow(false); }}>
+    <div className={`w-full md:w-1/2 lg:w-1/3 xl:w-1/4 bg-mist-700 shadow-md rounded-md p-4`} onClick={event => event && event.stopPropagation()}>
       {children}
     </div>
-  </div> : null;
+  </div > : null;
 }

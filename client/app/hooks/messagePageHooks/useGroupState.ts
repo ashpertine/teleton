@@ -7,7 +7,7 @@ export type GroupState = { // object used to dynamically show components and inf
   infoMsg?: string,
   inputComp: "acceptPrompt" | "msgBox"
   dmInactive: boolean
-  dmblockedByOtherUser: boolean
+  dmBlockedByOtherUser: boolean
 }
 
 export function useGroupState(groupData: GetGroupData | null, setError: React.Dispatch<React.SetStateAction<string | null>>) {
@@ -24,7 +24,7 @@ export function useGroupState(groupData: GetGroupData | null, setError: React.Di
     const activeUsers = groupData.users.filter(user => user.role !== "left");
     const dmInactive = activeUsers.length < 2;
 
-    const dmblockedByOtherUser = dmInactive && groupData.meta.is_dm && !activeUsers.some(u => u.userId === user.id) ? true : false;
+    const dmBlockedByOtherUser = dmInactive && groupData.meta.is_dm && activeUsers.some(u => u.userId === user.id);
 
     const noOfInvitedUsers = invitedUsers.length;
     if (!thisUser) {
@@ -49,7 +49,7 @@ export function useGroupState(groupData: GetGroupData | null, setError: React.Di
     }
 
     stateObj.dmInactive = dmInactive;
-    stateObj.dmblockedByOtherUser = dmblockedByOtherUser;
+    stateObj.dmBlockedByOtherUser = dmBlockedByOtherUser;
     return stateObj;
   }
 
