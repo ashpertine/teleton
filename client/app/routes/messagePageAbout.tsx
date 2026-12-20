@@ -1,11 +1,12 @@
-import { groupDataApi } from "~/api/group";
+import { groupDataApi, modifyGrpApi } from "~/api/group";
 import type { Route } from "./+types/messagePageAbout";
 import type { MessagePageLoaderProps } from "../../types/pages";
-import { replace } from "react-router";
+import { replace, Form, NavLink } from "react-router";
 import { FetchError } from "~/api/jsonFetch";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GetGroupData, Group } from "../../types/api";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
+import SuccessMessageBox from "~/components/generic/SuccessMessageBox";
 import { HomepageMargin } from "~/components/HomepageMargin";
 import buttonStyle from "~/components/generic/ButtonStyle";
 import formatDate from "~/components/helpers/date";
@@ -30,8 +31,24 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   }
 }
 
+export async function clientAction({ params, request }: Route.ClientActionArgs) {
+  const formData = await request.formData();
+  const name = formData.get("name");
+  const description = formData.get("description");
+  const groupId = Number(params.groupId);
+  try {
+    if (!name || !description) throw new Error("Necessary values not provided.");
+    if (isNaN(groupId)) throw new Error("Invalid data type of groupId.");
 
-export default function MessagePageAbout({ loaderData }: Route.ComponentProps) {
+    const modifiedGroup = await modifyGrpApi(groupId, name, description);
+    return modifiedGroup;
+  } catch (error) {
+    return { message: (error as Error).message };
+  }
+}
+
+
+export default function MessagePageAbout({ loaderData, actionData, params }: Route.ComponentProps) {
   const { message, group } = loaderData;
   const [groupData, setGroupData] = useState<GetGroupData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -80,12 +97,18 @@ export default function MessagePageAbout({ loaderData }: Route.ComponentProps) {
   return (
     <HomepageMargin addOverflow={true}>
       <div className="mt-4">
-        <h2 className="text-3xl text-mist-50">About</h2>
+        <h2 className="text-3xl text-mist-50 mb-4">About</h2>
         {!isDm ?
           <div>
+            <p className="text-sm text-mist-400 mb-4">Created {formatDate(groupData!.meta.created_at)}</p>
             <section id="group-form-section">
-              <form method="POST" onSubmit={e => e.preventDefault()} className="flex flex-col gap-4">
-                <div className="flex items-end justify-between">
+              {actionData && "message" in actionData ? (
+                <ErrorMessageBox message={actionData.message} />
+              ) : actionData ? (
+                <SuccessMessageBox message="Group updated successfully." />
+              ) : null}
+              <Form method="POST" className="flex flex-col gap-4">
+                <div className="flex items-center justify-between">
                   <label htmlFor="name">Group Name</label>
                   <button type="button" onClick={() => resetText("name", groupNameRef)} className={`${buttonStyle} bg-mist-200 text-mist-900`}>Reset</button>
                 </div>
@@ -96,18 +119,21 @@ export default function MessagePageAbout({ loaderData }: Route.ComponentProps) {
                   <button type="button" onClick={() => resetText("description", groupDescRef)} className={`${buttonStyle} bg-mist-200 text-mist-900`}>Reset</button>
                 </div>
                 <textarea name="description" ref={groupDescRef} defaultValue={groupData!.meta.description ?? ""} className="bg-mist-700 rounded-sm p-1 min-w-0 focus:outline-1 focus:outline-mist-600 resize-none" rows={10} />
-              </form>
+
+                <div className="flex justify-end gap-4">
+                  <NavLink to={`/group/${params.groupId}`} className={`${buttonStyle} bg-mist-50 text-mist-900`}>Back to Group</NavLink>
+                  <button type="submit" className={`${buttonStyle} bg-blue-600 text-mist-50`}>Confirm</button>
+                </div>
+              </Form>
             </section>
 
             <section className="mt-4">
               <div className="bg-mist-800 p-4 rounded-xl">
-                <h2 className="text-3xl text-mist-50 flex justify-between">Users <i className="text-mist-400 not-italic">{groupData?.users.length}</i></h2>
+                <h2 className="text-3xl text-mist-50 flex justify-between">Users <i className="text-mist-400 select-none not-italic">{groupData?.users.length}</i></h2>
                 <hr className="text-mist-600 mt-2 mb-2" />
-
                 <ul className="divide-y divide-mist-700 rounded-lg border border-mist-700 bg-mist-800">
                   {groupData?.users.map((user) => {
                     const isInvited = user.role === "invited";
-
                     return (
                       <li
                         key={user.username}

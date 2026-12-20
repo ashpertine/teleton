@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import buttonStyle from "./generic/ButtonStyle";
 import ErrorMessageBox from "./generic/ErrorMessageBox";
-import FlashBox from "./generic/FlashBox";
+import SuccessMessageBox from "./generic/SuccessMessageBox";
 import { NavLink, Form } from "react-router";
 import validator from "validator";
 
@@ -40,7 +40,7 @@ export default function AuthForm({ signUp = false, actionData, flash = null }: A
 
   return <div className="rounded-sm outline-1 outline-mist-600 shadow-xs bg-mist-800 px-4 py-6 w-[98%] min-w-60 sm:w-70 lg:w-80 xl:w-120 mx-auto sm:mx-0">
     <Form method="POST" action={signUp ? "/signup" : "/login"} className="text-mist-100" onChange={() => setErrorMsg([])}>
-      <FlashBox message={flash}></FlashBox>
+      <SuccessMessageBox message={flash}></SuccessMessageBox>
       <ErrorMessageBox message={errorMsg} />
       <div className="flex flex-col gap-2 mb-2">
         <label htmlFor="form-username">Username</label>

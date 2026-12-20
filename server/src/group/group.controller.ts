@@ -1,9 +1,9 @@
-import { Controller, Get, Post, Req, UseGuards, Body, Param, HttpException, HttpStatus, Query, UsePipes, ParseIntPipe, DefaultValuePipe } from "@nestjs/common";
+import { Controller, Get, Post, Req, UseGuards, Body, Param, HttpException, HttpStatus, Query, UsePipes, ParseIntPipe, DefaultValuePipe, Patch } from "@nestjs/common";
 import type { GetGroupData, MessageData } from "../types/custom.js";
 import { GroupService } from "./group.service.ts";
 import type { Request } from "express";
 import { JwtAuthGuard } from "../auth/jwt.guard.ts";
-import { NewDmDto, newGrpDto } from "./group.dto.ts";
+import { modifyGroupDto, NewDmDto, newGrpDto } from "./group.dto.ts";
 import { MessageService } from "../message/message.service.ts";
 import { GroupGateway } from "./group.gateway.ts";
 import { GroupAccessService } from "../access/group-access.service.ts";
@@ -70,5 +70,17 @@ export class GroupController {
     return {
       newGroup
     }
+  }
+
+  @Patch('/:groupId')
+  @UseGuards(JwtAuthGuard)
+  async modifyGroup(@Req() req: Request, @Body() modifyGroupDto: modifyGroupDto, @Param() params: any) {
+    const user = req.user!;
+    const groupId: number = Number(params.groupId);
+
+    const modifiedGroup = await this.groupService.modifyGroup(user.userId, groupId, modifyGroupDto);
+    return {
+      group: modifiedGroup
+    };
   }
 }

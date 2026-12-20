@@ -5,8 +5,8 @@ export class NewDmDto {
   @IsNumber()
   toUser: number
 
-  @ValidateIf((o) => { 
-    return o.inviteMsg ?? null !== null 
+  @ValidateIf((o) => {
+    return o.inviteMsg ?? null !== null
   })
   @IsNotEmpty()
   @IsString()
@@ -23,6 +23,18 @@ export class newGrpDto {
   @IsString()
   @MinLength(5)
   name: string
+}
+
+export class modifyGroupDto {
+  @IsNotEmpty()
+  @IsString()
+  @MinLength(5)
+  name: string
+
+
+  @IsNotEmpty()
+  @IsString()
+  description: string
 }
 
 export class JoinGroupDto {
