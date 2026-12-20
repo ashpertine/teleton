@@ -202,8 +202,8 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
           <LoadingIndicator />
         </div>
       </div> : null}
-      {groupData && user ? <ChatHeader groupData={groupData} currentUserId={user.id} /> : null}
-      <div className="flex flex-col h-full gap-2 w-full">
+      <div className="flex flex-col min-h-full gap-2 w-full">
+        {groupData && user ? <ChatHeader groupData={groupData} currentUserId={user.id} /> : null}
         <div className="flex-1 flex flex-col gap-2 min-w-70 ">
           <div ref={sentinelDivRef} id="scroll-sentinel" className="h-px w-full"></div>
           {groupData ? Array.from(dateGroupedMessages.keys()).map((dateNum: number) => (

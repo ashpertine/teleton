@@ -143,20 +143,22 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
                           {user.username}
                         </span>
 
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${isInvited
-                            ? "text-mist-400 ring-1 ring-mist-600 ring-inset"
-                            : "bg-mist-700 text-mist-200"
-                            }`}
-                        >
-                          {user.role}
-                        </span>
-
-                        {!isInvited && (
-                          <span className="w-28 text-right text-xs text-mist-400 tabular-nums">
-                            {formatDate(user.joined_at)}
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize self-end select-none ${isInvited
+                              ? "text-mist-400 ring-1 ring-mist-600 ring-inset"
+                              : "bg-mist-700 text-mist-200"
+                              }`}
+                          >
+                            {user.role}
                           </span>
-                        )}
+
+                          {!isInvited && (
+                            <span className="text-right text-xs text-mist-400 tabular-nums select-none">
+                              {formatDate(user.joined_at)}
+                            </span>
+                          )}
+                        </div>
                       </li>
                     );
                   })}
