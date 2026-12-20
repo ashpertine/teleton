@@ -20,7 +20,8 @@ const formatterNoTime = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
 });
 
-export default function formatDate(datetime: string | number, hideTime: boolean = false, hideDate: boolean = false) {
+export default function formatDate(datetime: string | number | null, hideTime: boolean = false, hideDate: boolean = false) {
+  if (!datetime) return "";
   const date = new Date(datetime);
   if (Number.isNaN(date.getTime())) {
     return ""

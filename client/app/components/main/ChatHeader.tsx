@@ -1,6 +1,9 @@
 import { Users } from "lucide-react";
+import { Info } from 'lucide-react';
 import type { GetGroupData } from "../../../types/api";
 import avatarColors from "../generic/avatarColors";
+import buttonStyle from "../generic/ButtonStyle";
+import { NavLink } from "react-router";
 
 export function ChatHeader({ groupData, currentUserId }: { groupData: GetGroupData, currentUserId: number }) {
   const { meta, users } = groupData;
@@ -29,5 +32,8 @@ export function ChatHeader({ groupData, currentUserId }: { groupData: GetGroupDa
       <h1 className="font-medium text-mist-100 truncate">{groupName}</h1>
       <p className="text-sm text-mist-400 truncate">{activeUsers.length} members</p>
     </div>
+    <NavLink to={`/group/${groupData.meta.id}/about`}>
+      <Info className="size-5 text-mist-50 cursor-pointer hover:translate-y-0.5 transition-all" />
+    </NavLink>
   </header>;
 }

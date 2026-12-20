@@ -121,7 +121,7 @@ export class GroupService {
 
         if (!created) throw new InternalServerErrorException("Error while creating group.");
         const values = [...toUserIds.map(id => ({ groupId: created.id, userId: id, role: "invited" })),
-        { groupId: created.id, userId: fromUserId, role: "admin" }] as GroupUser[]
+        { groupId: created.id, userId: fromUserId, role: "admin", joined_at: new Date() }] as GroupUser[]
 
         await tx.insert(groupUser).values(values);
 

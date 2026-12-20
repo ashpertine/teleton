@@ -3,10 +3,11 @@ import { JwtAuthGuard } from "../auth/jwt.guard.ts";
 import { UserService } from "./user.service.ts";
 import type { Request } from "express";
 import { GroupAccessService } from "../access/group-access.service.ts";
+import { BlockedUserService } from "../access/blockeduser.service.ts";
 
 @Controller('/user')
 export class UserController {
-  constructor(private userSerivce: UserService, private groupAccessService: GroupAccessService) { }
+  constructor(private userSerivce: UserService, private groupAccessService: GroupAccessService, private blockedUserService: BlockedUserService) { }
 
   @Get('/search')
   @UseGuards(JwtAuthGuard)
@@ -30,6 +31,17 @@ export class UserController {
     return {
       user,
       dm: existingDmId
+    }
+  }
+
+  @Get('/blockedUsers')
+  @UseGuards(JwtAuthGuard)
+  async getBlockedUserse(@Req() req: Request) {
+    const ownUserId = req.user!.userId;
+    const users = await this.blockedUserService.getBlockedUsers(ownUserId);
+
+    return {
+      users
     }
   }
 }

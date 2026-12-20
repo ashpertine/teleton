@@ -6,6 +6,7 @@ export default [
       index("routes/index.tsx"),
       route("/group/newDm", "routes/newMessagePage.tsx"),
       route("/group/:groupId", "routes/messagePage.tsx"),
+      route("/group/:groupId/about", "routes/messagePageAbout.tsx")
     ]),
   ]),
   layout("routes/routeGuards/invertProtected.tsx", [
