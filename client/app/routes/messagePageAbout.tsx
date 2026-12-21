@@ -1,15 +1,17 @@
 import { groupDataApi, modifyGrpApi } from "~/api/group";
 import type { Route } from "./+types/messagePageAbout";
 import type { MessagePageLoaderProps } from "../../types/pages";
-import { replace, Form, NavLink } from "react-router";
+import { replace, Form, NavLink, useOutletContext } from "react-router";
 import { FetchError } from "~/api/jsonFetch";
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { GetGroupData, Group } from "../../types/api";
+import React, { useEffect, useMemo, useState } from "react";
+import type { GetGroupData } from "../../types/api";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
 import SuccessMessageBox from "~/components/generic/SuccessMessageBox";
 import { HomepageMargin } from "~/components/HomepageMargin";
 import buttonStyle from "~/components/generic/ButtonStyle";
 import formatDate from "~/components/helpers/date";
+import { type UserContext } from "./routeGuards/common";
+import avatarColors from "~/components/generic/avatarColors";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const groupId = params.groupId;
@@ -50,6 +52,7 @@ export async function clientAction({ params, request }: Route.ClientActionArgs) 
 
 export default function MessagePageAbout({ loaderData, actionData, params }: Route.ComponentProps) {
   const { message, group } = loaderData;
+  const { user: currentUser } = useOutletContext<UserContext>();
   const [groupData, setGroupData] = useState<GetGroupData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -59,6 +62,10 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
 
 
   const isDm = useMemo(() => groupData?.meta.is_dm ?? false, [groupData]);
+  const otherUser = useMemo(
+    () => groupData?.users.find((user) => user.userId !== currentUser?.id) ?? null,
+    [groupData, currentUser]
+  );
   const editableTextMap: Map<string, string> = useMemo(() => groupData !== null ? Object.entries(groupData.meta).reduce((acc, [key, value]) => {
     if (typeof value === "string") acc.set(key, value);
     return acc;
@@ -115,8 +122,40 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
   return (
     <HomepageMargin addOverflow={true}>
       <div className="mt-4">
-        <h2 className="text-3xl text-mist-50 mb-4">About</h2>
-        {!isDm ?
+        <h2 className="text-3xl text-mist-50 mb-4">{isDm ? "About User" : "About"}</h2>
+        {isDm ? (
+          otherUser ? (
+            <div className="bg-mist-800 p-4 rounded-xl flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <div className={`${avatarColors[otherUser.userId % avatarColors.length]} size-12 shrink-0 rounded-full flex items-center justify-center text-xl font-semibold text-white select-none`}>
+                  {otherUser.username.charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-lg font-medium text-mist-50 truncate">{otherUser.username}</p>
+                  <p className="text-sm text-mist-400">User #{otherUser.userId}</p>
+                </div>
+              </div>
+
+              <hr className="text-mist-600" />
+
+              <div>
+                <h3 className="text-sm text-mist-400 mb-1">Bio</h3>
+                <p className="text-mist-100">
+                  {otherUser.about || <span className="italic text-mist-500">No bio yet</span>}
+                </p>
+              </div>
+
+              <div>
+                <h3 className="text-sm text-mist-400 mb-1">Joined</h3>
+                <p className="text-mist-100">{formatDate(otherUser.joined_at, true)}</p>
+              </div>
+
+              <div className="flex justify-end">
+                <NavLink to={`/group/${params.groupId}`} className={`${buttonStyle} bg-mist-50 text-mist-900`}>Back to Chat</NavLink>
+              </div>
+            </div>
+          ) : null
+        ) :
           <div>
             <p className="text-sm text-mist-400 mb-4">Created {formatDate(groupData!.meta.created_at)}</p>
             <section id="group-form-section">
@@ -183,7 +222,7 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
                 </ul>
               </div>
             </section>
-          </div> : null
+          </div>
         }
       </div>
     </HomepageMargin>

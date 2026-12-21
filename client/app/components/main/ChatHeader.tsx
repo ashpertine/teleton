@@ -19,6 +19,9 @@ export function ChatHeader({ groupData, currentUserId }: { groupData: GetGroupDa
         {other.username.charAt(0).toUpperCase()}
       </div>
       <h1 className="font-medium text-mist-100 truncate">{other.username}</h1>
+      <NavLink to={`/group/${groupData.meta.id}/about`}>
+        <Info className="size-5 text-mist-50 cursor-pointer hover:translate-y-0.5 transition-all" />
+      </NavLink>
     </header>;
   }
 

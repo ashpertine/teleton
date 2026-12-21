@@ -82,7 +82,7 @@ export function RootContentSidebar() {
 
   return <>
     <h1 className="text-4xl select-none mb-2 mt-8 text-mist-200">Home</h1>
-    <div className="flex flex-col gap-2 overflow-y-auto">
+    <div className="flex flex-col gap-2 overflow-y-auto flex-1 min-h-0">
       <div className="flex flex-wrap gap-2 lg:flex-col">
         <SelectionButton icon={MessageSquarePlus} text="New Direct Message" onClickFunc={(event) => { setSidebarDisplay(<UserSearchSideBar />) }} />
         <SelectionButton icon={MessagesSquare} text="New Group" onClickFunc={(event) => { setSidebarDisplay(<CreateGroupSidebar />) }} />
