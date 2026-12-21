@@ -58,12 +58,13 @@ export class MessageService {
         .limit(limit))
       .reverse();
 
-    const messageResultsById = new Map(messageResults.map(msg => [msg.id, msg]));
     const messageReads = (await executor.select().from(readMessage).where(inArray(readMessage.messageId, messageResults.map(_ => _.id))));
-
-    return messageReads
-    .filter(read => messageResultsById.has(read.messageId))
-    .map(read => ({ message: messageResultsById.get(read.messageId)!, read_message: read}));
+    return messageResults.reduce((acc, message) => {
+      const reads = messageReads.filter(read => read.messageId === message.id);
+      if(reads.length > 0 )reads.forEach(r => acc.push({ message: message, read_message: r }));
+      else acc.push({ message: message, read_message: null });
+      return acc;
+    }, [] as { message: Message, read_message: ReadMessage | null}[]);
   }
 
   private buildMessageReadsArr(input: { message: Message, read_message: ReadMessage | null }[]) {

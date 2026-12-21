@@ -16,7 +16,6 @@ export function useReadMsg(groupData: GetGroupData | null, msgsToReadRef: RefObj
         if (!msgIdStr) continue;
 
         const msgId = Number(msgIdStr);
-        console.log(groupData.messageData.messages.find(_ => _.message.id === msgId)?.reads);
         if (intersect &&
           (groupData.messageData.messages.find(_ => _.message.id === msgId)?.reads.every(read => read.readByUserId !== user?.id) ?? false)) {
           msgsToReadRef.current.add(msgId);
@@ -27,7 +26,6 @@ export function useReadMsg(groupData: GetGroupData | null, msgsToReadRef: RefObj
       }
 
       if (msgsToReadRef.current.size > 0) {
-        console.log(Array.from(msgsToReadRef.current));
         mainSocket.emit("group:read_msg", { groupId: groupData.meta.id, messageIds: Array.from(msgsToReadRef.current) }, () => {
           msgsToReadRef.current.clear();
         })

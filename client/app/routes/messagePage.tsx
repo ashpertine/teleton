@@ -68,12 +68,20 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
   const scrollMeta = useRef<PreviousScrollMeta | null>(null);
   const isLoadingOlderMsgsRef = useRef<boolean>(false);
   const navigate = useNavigate();
+  const canLoadMoreMessages = useMemo(() => groupData?.messageData.moreMessages ?? false, [groupData])
 
   // others
   const typingDebounceRef = useRef(new EffectDebounce(1000));
   const msgsToReadRef = useRef(new Set<number>());
 
   const mainSocket = useSocket('main');
+
+  const { groupState } = useGroupState(groupData, setError);
+  const { atBottom, scrollToBottom } = useMsgPageScrollBottomBehavior(groupData, initLoading, mainDivRef);
+  const { usersTyping } = useMsgSocketListeners(groupData, setGroupData, loaderData, activeInChatRef, mainSocket);
+  useActionOnScrollTop(groupData?.messageData.messages, mainDivRef, sentinelDivRef, scrollMeta, isLoadingOlderMsgsRef, canLoadMoreMessages, getScrollMessages);
+  useTypingIndicator(groupData, groupState, messageValue, isTypingRef, typingDebounceRef, mainSocket);
+  useReadMsg(groupData, msgsToReadRef, mainDivRef, mainSocket);
 
   useEffect(() => {
     if (message) {
@@ -105,8 +113,6 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
       setShowModal(true);
       return;
     }
-
-
     mainSocket.emit("group:new_msg", { messageValue: messageVal, userId: user.id, groupId: groupData!.meta.id });
     mainSocket.emit("group:type_stop", { groupId: groupData!.meta.id }, () => {
       isTypingRef.current = false;
@@ -180,12 +186,6 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
     }
   };
 
-  const { groupState } = useGroupState(groupData, setError);
-  const { atBottom, scrollToBottom } = useMsgPageScrollBottomBehavior(groupData, initLoading, mainDivRef);
-  const { usersTyping } = useMsgSocketListeners(groupData, setGroupData, loaderData, activeInChatRef, mainSocket);
-  useActionOnScrollTop(groupData?.messageData.messages, mainDivRef, sentinelDivRef, scrollMeta, isLoadingOlderMsgsRef, getScrollMessages);
-  useTypingIndicator(groupData, groupState, messageValue, isTypingRef, typingDebounceRef, mainSocket);
-  useReadMsg(groupData, msgsToReadRef, mainDivRef, mainSocket);
 
   if (initLoading) {
     return <div>Loading</div>;

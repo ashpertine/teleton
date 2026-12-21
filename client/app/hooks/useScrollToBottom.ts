@@ -5,8 +5,9 @@ export function useScrollToBottom(divRef: RefObject<HTMLDivElement | null>) {
   const [atBottom, setAtBottom] = useState<boolean>(true);
 
   function scrollToBottom() {
-    if (divRef.current)
-      divRef.current.scrollTop = divRef.current.scrollHeight;
+    if (divRef.current) {
+      divRef.current.scrollTop = divRef.current.scrollHeight - divRef.current.clientHeight;
+    }
   }
 
   const checkIsBottom = useCallback(() => {
