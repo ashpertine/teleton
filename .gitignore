@@ -47,7 +47,8 @@ coverage/
 .tmp
 
 # Runtime data
-*/tsconfig.build.tsbuildinfo
+*.tsbuildinfo
+*.build.tsbuildinfo
 pids
 *.pid
 *.seed
