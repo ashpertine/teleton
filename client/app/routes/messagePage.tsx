@@ -222,7 +222,7 @@ export default function MessagePage({ loaderData }: Route.ComponentProps) {
             />
           )) : null}
         </div>
-        <ModalContent show={showModal} setShow={setShowModal} title={""} description={modalDescription} />
+        <ModalContent show={showModal} setShow={setShowModal} title={""} description={modalDescription}></ModalContent>
         <div className="sticky bottom-0 w-full z-10">
           {!atBottom ? <div className="absolute bottom-full flex w-full justify-center">
             <ScrollToBottom scroll={scrollToBottom} />

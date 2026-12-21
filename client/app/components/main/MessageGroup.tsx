@@ -30,6 +30,7 @@ export function MessageGroup({ messages, isDm, users, dateNum, editMode, setEdit
       {messages.map((messageObj) => (
         <MessageBubble
           key={messageObj.message.id}
+          users={users}
           messageObj={messageObj}
           isOwner={messageObj.message.userId === user!.id}
           isDm={isDm}

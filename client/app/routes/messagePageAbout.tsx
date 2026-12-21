@@ -3,7 +3,7 @@ import type { Route } from "./+types/messagePageAbout";
 import type { MessagePageLoaderProps } from "../../types/pages";
 import { replace, Form, NavLink } from "react-router";
 import { FetchError } from "~/api/jsonFetch";
-import { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { GetGroupData, Group } from "../../types/api";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
 import SuccessMessageBox from "~/components/generic/SuccessMessageBox";
@@ -53,8 +53,10 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
   const [groupData, setGroupData] = useState<GetGroupData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const groupNameRef = useRef<HTMLInputElement>(null);
-  const groupDescRef = useRef<HTMLTextAreaElement>(null);
+
+  const [groupNameValue, setGroupNameValue] = useState<string>("");
+  const [groupDescValue, setGroupDescValue] = useState<string>("");
+
 
   const isDm = useMemo(() => groupData?.meta.is_dm ?? false, [groupData]);
   const editableTextMap: Map<string, string> = useMemo(() => groupData !== null ? Object.entries(groupData.meta).reduce((acc, [key, value]) => {
@@ -62,6 +64,13 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
     return acc;
   }, new Map<string, string>()) : new Map<string, string>(), [groupData]);
 
+  const unchanged = useMemo(() => groupData ? 
+    groupNameValue === groupData.meta.name &&
+    groupDescValue === groupData.meta.description 
+    : true, 
+    [groupData, groupNameValue, groupDescValue]
+  );
+  
   useEffect(() => {
     if (message) {
       setError(message);
@@ -76,13 +85,22 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
     }
   }, [loaderData.group, loaderData.message]);
 
+  useEffect(() => {
+    if(group) {
+      setGroupNameValue(group.meta.name ?? "");
+      setGroupDescValue(group.meta.description ?? "");
+    }
+  }
+  , [loaderData.group, loaderData.message]);
 
-  function resetText(attr: string, refElement: React.RefObject<HTMLInputElement | HTMLTextAreaElement | null>) {
-    if (Array.from(editableTextMap.keys()).length === 0 || !refElement.current) return;
-    const element = refElement.current;
+
+  function resetText(attr: string, setValue: React.Dispatch<React.SetStateAction<any>>) {
+    if (Array.from(editableTextMap.keys()).length === 0) return;
+    const element = document.getElementById("group-form-section")?.querySelector(`#${attr}`) ?? null;
+    if(!element || !(element instanceof HTMLInputElement) && !(element instanceof HTMLTextAreaElement)) return;
 
     const text = editableTextMap.get(attr);
-    element.value = text ?? element.value;
+    setValue(text ?? element.value);
     element.focus();
   }
 
@@ -110,19 +128,19 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
               <Form method="POST" className="flex flex-col gap-4">
                 <div className="flex items-center justify-between">
                   <label htmlFor="name">Group Name</label>
-                  <button type="button" onClick={() => resetText("name", groupNameRef)} className={`${buttonStyle} bg-mist-200 text-mist-900`}>Reset</button>
+                  <button type="button" onClick={() => resetText("name", setGroupNameValue)} className={`${buttonStyle} bg-mist-200 text-mist-900`}>Reset</button>
                 </div>
-                <input type="text" name="name" ref={groupNameRef} defaultValue={groupData!.meta.name ?? ""} className="bg-mist-700 rounded-sm p-1 min-w-0 focus:outline-1 focus:outline-mist-600" />
+                <input type="text" name="name" id="name" value={groupNameValue} className="bg-mist-700 rounded-sm p-1 min-w-0 focus:outline-1 focus:outline-mist-600" onChange={(e) => setGroupNameValue(e.target.value)}/>
 
                 <div className="flex items-center justify-between">
                   <label htmlFor="description">Description</label>
-                  <button type="button" onClick={() => resetText("description", groupDescRef)} className={`${buttonStyle} bg-mist-200 text-mist-900`}>Reset</button>
+                  <button type="button" onClick={() => resetText("description", setGroupDescValue)} className={`${buttonStyle} bg-mist-200 text-mist-900`}>Reset</button>
                 </div>
-                <textarea name="description" ref={groupDescRef} defaultValue={groupData!.meta.description ?? ""} className="bg-mist-700 rounded-sm p-1 min-w-0 focus:outline-1 focus:outline-mist-600 resize-none" rows={10} />
+                <textarea name="description" id="description" value={groupDescValue} className="bg-mist-700 rounded-sm p-1 min-w-0 focus:outline-1 focus:outline-mist-600 resize-none" rows={10} onChange={(e) => setGroupDescValue(e.target.value)}/>
 
                 <div className="flex justify-end gap-4">
                   <NavLink to={`/group/${params.groupId}`} className={`${buttonStyle} bg-mist-50 text-mist-900`}>Back to Group</NavLink>
-                  <button type="submit" className={`${buttonStyle} bg-blue-600 text-mist-50`}>Confirm</button>
+                  <button type="submit" className={`${buttonStyle} bg-blue-600 text-mist-50`} disabled={unchanged}>Confirm</button>
                 </div>
               </Form>
             </section>

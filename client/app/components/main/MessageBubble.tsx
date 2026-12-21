@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Eye } from "lucide-react";
 import formatDate from "../helpers/date";
-import type { MessageWithRead } from "../../../types/api";
+import type { GroupUserWithUser, MessageWithRead } from "../../../types/api";
+import { ModalContent } from "../generic/Modal";
 
 type MessageBubbleProps = {
   messageObj: MessageWithRead,
+  users: GroupUserWithUser[]
   isOwner: boolean,
   isDm?: boolean,
   senderName?: string,
@@ -17,11 +19,43 @@ type MessageBubbleProps = {
   onDelete?: (messageId: number) => unknown,
 }
 
-function MessageContent({ messageObj, isOwner, editMode, setEditMode, editMessageValue, setEditMessageValue, isDm = false, onSave }: MessageBubbleProps) {
+function UserReadsModal({ reads, users, show, setShow} : { reads: MessageWithRead["reads"], users: GroupUserWithUser[], show: boolean, setShow: React.Dispatch<React.SetStateAction<boolean>>} ) {
+  const usernameMap = reads.reduce((acc, read) => {
+    const username = users.find(user => user.userId === read.readByUserId)?.username ?? null;
+    if(username && read.readByUserId) acc.set(read.readByUserId, username)
+    
+    return acc;
+  }, new Map<number, string>());
+
+return (
+  <ModalContent title="Message Reads" show={show} setShow={setShow}>
+    <ul className="divide-y divide-mist-700 rounded-lg border border-mist-700 bg-mist-800">
+      {reads.map((read) =>
+        read.readByUserId ? (
+          <li
+            key={`read-by-${read.readByUserId}`}
+            className="flex items-center justify-between gap-3 px-4 py-3"
+          >
+            <span className="min-w-0 flex-1 truncate text-sm font-medium text-mist-50">
+              {usernameMap.get(read.readByUserId) ?? "Unknown User"}
+            </span>
+            <span className="text-xs text-mist-400 tabular-nums">
+              {formatDate(read.readAt)}
+            </span>
+          </li>
+        ) : null
+      )}
+    </ul>
+  </ModalContent>
+);
+}
+
+function MessageContent({ messageObj, isOwner, users, editMode, setEditMode, editMessageValue, setEditMessageValue, isDm = false, onSave }: MessageBubbleProps) {
   const { message, reads } = messageObj;
   const id = message.id;
   const isEdited = message.editRevisions > 0;
   const datetime = formatDate(isEdited ? message.editedAt : message.createdAt, false, true);
+  const [showUserReadsModal, setShowUserReadsModal] = useState<boolean>(false);
 
   return editMode === id ? <>
     <textarea
@@ -46,14 +80,22 @@ function MessageContent({ messageObj, isOwner, editMode, setEditMode, editMessag
       : <p className="wrap-break-word">{message.content}</p>}
     <div className="flex justify-between items-center gap-4">
       {isOwner && !message.deleted && reads.length > 0 ?
-        isDm ? <Eye className="text-sm text-mist-300" size={16} /> : <span></span>
+        // show simple eye icon if it's DM message
+        isDm ? <Eye className="text-sm text-mist-300" size={16} /> : (
+        // otherwise show clickable user reads modal  
+        <><button type="button" className="hover:translate-y-0.5 transition-all cursor-pointer p-1 bg-emerald-500 rounded-full" 
+          onClick={(e) => { e.stopPropagation(); setShowUserReadsModal(true); }}>
+          <Eye className="text-sm text-mist-300" size={16} />
+        </button>
+        {showUserReadsModal ? <UserReadsModal reads={reads} users={users} show={showUserReadsModal} setShow={setShowUserReadsModal}/> : null}
+        </>)
         : null}
       <span className={`${isOwner ? "text-emerald-50" : "text-mist-300"} text-sm ml-auto select-none`}>{isEdited && !message.deleted ? `edited ${datetime}` : datetime}</span>
     </div>
   </>
 }
 
-export function MessageBubble({ messageObj, isOwner, editMode, setEditMode, editMessageValue, setEditMessageValue, isDm = false, senderName, senderColor = "text-mist-200", onSave, onDelete }: MessageBubbleProps) {
+export function MessageBubble({ messageObj, isOwner, users, editMode, setEditMode, editMessageValue, setEditMessageValue, isDm = false, senderName, senderColor = "text-mist-200", onSave, onDelete }: MessageBubbleProps) {
   const id = messageObj.message.id;
   const [menuOpen, setMenuOpen] = useState(false);
   const [showAbove, setShowAbove] = useState(false);
@@ -91,6 +133,7 @@ export function MessageBubble({ messageObj, isOwner, editMode, setEditMode, edit
     <MessageContent
       messageObj={messageObj}
       isOwner={isOwner}
+      users={users}
       isDm={isDm}
       editMode={editMode}
       setEditMode={setEditMode}

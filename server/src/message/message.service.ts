@@ -48,18 +48,22 @@ export class MessageService {
     nextCursor: number | null,
     messageIds: number[] = []): Promise<{ message: Message, read_message: ReadMessage | null }[]> {
     const messageResults = (await executor.select().from(message)
-      .leftJoin(readMessage, eq(message.id, readMessage.messageId))
       .where(
         and(
           eq(message.groupId, groupId),
           messageIds.length > 0 ? inArray(message.id, messageIds) : undefined,
           nextCursor ? lt(message.id, nextCursor) : undefined
         ))
-      .orderBy(desc(message.createdAt))
-      .limit(limit))
-      .reverse()
+        .orderBy(desc(message.createdAt))
+        .limit(limit))
+      .reverse();
 
-    return messageResults;
+    const messageResultsById = new Map(messageResults.map(msg => [msg.id, msg]));
+    const messageReads = (await executor.select().from(readMessage).where(inArray(readMessage.messageId, messageResults.map(_ => _.id))));
+
+    return messageReads
+    .filter(read => messageResultsById.has(read.messageId))
+    .map(read => ({ message: messageResultsById.get(read.messageId)!, read_message: read}));
   }
 
   private buildMessageReadsArr(input: { message: Message, read_message: ReadMessage | null }[]) {
@@ -76,7 +80,6 @@ export class MessageService {
         messageWithReadMap.set(row.message.id, entry);
       }
     }
-
     return [...messageWithReadMap.values()];
   }
 

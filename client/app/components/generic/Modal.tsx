@@ -6,7 +6,7 @@ type ModalProps = {
   setShow: React.Dispatch<React.SetStateAction<boolean>>,
 }
 
-export function ModalContent({ action, title, description, setShow, show }: { action?: (...args: unknown[]) => unknown, title: string, description?: string } & ModalProps) {
+export function ModalContent({ action, title, description, setShow, show, children }: { action?: (...args: unknown[]) => unknown, title: string, description?: string, children?: React.ReactNode } & ModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -21,6 +21,7 @@ export function ModalContent({ action, title, description, setShow, show }: { ac
       <p className="text-mist-300 wrap-break-word mb-5">
         {description}
       </p>
+      {children}
       {action ? <div className="self-end mt-auto flex gap-2">
         <button type="button" className={`bg-mist-600  ${buttonStyle}`} onClick={() => setShow(false)} ref={closeButtonRef}>Close</button>
         <button type="button" className={`bg-mist-50 text-mist-900 ${buttonStyle}`} onClick={() => action()}>Confirm</button>

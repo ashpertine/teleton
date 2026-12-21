@@ -32,6 +32,6 @@ export function AcceptChatPrompt({ rejectFunc, acceptFunc, username, isDm }: Acc
       setShow={setShowRejectModal}
       action={rejectFunc}
       title="Are you sure you want to reject this invite?"
-      description={isDm ? "If you reject this invite, this user will be blocked to prevent further communications." : "You may not view this group's messages after you leave."} /> : null}
+      description={isDm ? "If you reject this invite, this user will be blocked to prevent further communications." : "You may not view this group's messages after you leave."}></ModalContent> : null}
   </>
 }
