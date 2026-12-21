@@ -5,12 +5,6 @@ export type User = {
   createdAt: string;
 };
 
-export type UserSocial = {
-  id: number;
-  userId: number | null;
-  link: string;
-};
-
 export type Group = {
   id: number;
   name: string | null;
@@ -57,7 +51,6 @@ export type MessageWithRead = {
 // Messages grouped by dateNum
 export type DateGroupedMessages = Record<number, MessageWithRead[]>
 
-
 export type Message = {
   id: number;
   createdAt: string;
@@ -76,9 +69,9 @@ export type ReadMessage = {
   readAt: string;
 };
 
-export type Friend = {
-  created_at: string | null;
-  fromUserId: number | null;
-  toUserId: number | null;
-  has_accepted: boolean | null;
-};
+export type BlockedUser = {
+  fromUserId: number;
+  toUserId: number;
+  created_at: Date;
+  dmId: number | null;
+}

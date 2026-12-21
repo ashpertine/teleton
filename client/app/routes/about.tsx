@@ -5,6 +5,9 @@ import { HomepageMargin } from "~/components/HomepageMargin";
 import avatarColors from "~/components/generic/avatarColors";
 import buttonStyle from "~/components/generic/ButtonStyle";
 import formatDate from "~/components/helpers/date";
+import { getBlockedUsersApi } from "~/api/user";
+import type { User } from "../../types/api";
+import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
 
 export function meta({ }: Route.MetaArgs) {
   return [
@@ -12,9 +15,24 @@ export function meta({ }: Route.MetaArgs) {
   ];
 }
 
-export default function AboutPage() {
+type AboutLoaderData = {
+  blockedUsers: User[];
+  message: string | null;
+}
+
+export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+  try {
+    const { users: blockedUsers } = await getBlockedUsersApi();
+    return { blockedUsers, message: null } as AboutLoaderData;
+  } catch (error) {
+    return { blockedUsers: [] as User[], message: (error as Error).message } as AboutLoaderData;
+  }
+}
+
+export default function AboutPage({ loaderData }: Route.ComponentProps) {
   const { user } = useOutletContext<UserContext>();
   const navigate = useNavigate();
+  const { blockedUsers, message } = loaderData;
 
   if (!user) return null;
 
@@ -25,11 +43,17 @@ export default function AboutPage() {
     navigate("/login", { replace: true });
   }
 
+  // TODO: add unblock user
+
+  if (message) {
+    return <ErrorMessageBox message={message} />
+  }
+
   return (
     <HomepageMargin addOverflow={true}>
       <div className="mt-4 w-full">
         <h2 className="text-3xl text-mist-50 mb-4">About</h2>
-        <div className="bg-mist-800 p-4 rounded-xl flex flex-col gap-4">
+        <div className="bg-mist-800 p-4 rounded-xl flex flex-col gap-4 mb-4">
           <div className="flex items-center gap-3">
             <div className={`${avatarColor} size-12 shrink-0 rounded-full flex items-center justify-center text-xl font-semibold text-white select-none`}>
               {user.username.charAt(0).toUpperCase()}
@@ -60,6 +84,27 @@ export default function AboutPage() {
             </button>
           </div>
         </div>
+      </div>
+
+      <div className="bg-mist-800 p-4 rounded-xl flex flex-col gap-4">
+        <h2 className="text-3xl text-mist-50 flex justify-between">Blocked Users<i className="text-mist-400 select-none not-italic">{blockedUsers.length}</i></h2>
+        <hr className="text-mist-600" />
+        {blockedUsers.length > 0 ?
+          <ul className="divide-y divide-mist-700 rounded-lg border border-mist-700 bg-mist-800">
+            {blockedUsers.map(u => {
+              const userAvatarColor = avatarColors[u.id % avatarColors.length];
+              return <li
+                key={u.username}
+                className="flex items-center gap-3 px-4 py-3 hover:bg-mist-700/50"
+              >
+                <div className={`${userAvatarColor} size-10 shrink-0 rounded-full flex items-center justify-center text-xl font-semibold text-white select-none`}>
+                  {u.username.charAt(0).toUpperCase()}
+                </div>{u.username}
+              </li>
+            }
+            )}
+          </ul>
+          : <span className="italic text-mist-300">No blocked users.</span>}
       </div>
     </HomepageMargin>
   );

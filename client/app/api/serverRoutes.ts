@@ -6,7 +6,9 @@ export const serverRoutes = {
   },
   user: {
     base: "/api/user",
-    search: "/api/user/search"
+    search: "/api/user/search",
+    blockedUsers: "/api/user/blockedUsers",
+    unblock: (id: number) => `/api/user/${id}/unblock`
   },
   group: {
     base: (id: number) => `/api/group/${id}`,

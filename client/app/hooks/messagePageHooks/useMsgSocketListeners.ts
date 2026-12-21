@@ -37,6 +37,20 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
       setGroupData(() => data.group);
     }
 
+    // listen to metadata changes, like when a user is unblocked
+    function onModifiedGroupMetadata(data: { group: Omit<GetGroupData, "messageData"> }) {
+      setGroupData(prev => {
+        if (!prev) return prev;
+        const newGroupData = {
+          meta: data.group.meta,
+          users: data.group.users,
+          messageData: prev.messageData
+        }
+
+        return newGroupData;
+      })
+    }
+
     function onNewMsgData(data: { message: MessageWithRead }) {
       setGroupData(prev => {
         const messages = [...prev!.messageData.messages, data.message]
@@ -103,6 +117,7 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
     }
 
     mainSocket.on('group:new_grp_data', onNewGrpData);
+    mainSocket.on('group:modified_grp_metadata', onModifiedGroupMetadata);
     mainSocket.on('group:new_msg_data', onNewMsgData);
     mainSocket.on('group:edit_msg_data', onEditMsgData);
     mainSocket.on('group:delete_msg_data', onDeleteMsgData);
@@ -110,6 +125,7 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
     mainSocket.on('group:read_msg_data', onReadMsgData);
     return () => {
       mainSocket.off('group:new_grp_data', onNewGrpData);
+      mainSocket.off('group:modified_grp_metadata', onModifiedGroupMetadata);
       mainSocket.off('group:new_msg_data', onNewMsgData);
       mainSocket.on('group:edit_msg_data', onEditMsgData);
       mainSocket.on('group:delete_msg_data', onDeleteMsgData);

@@ -1,22 +1,33 @@
-import { Controller, Get, Req, Query, UseGuards, Param, HttpException, HttpStatus } from "@nestjs/common";
+import { Controller, Get, Req, Query, UseGuards, Param, HttpException, HttpStatus, Post } from "@nestjs/common";
 import { JwtAuthGuard } from "../auth/jwt.guard.ts";
 import { UserService } from "./user.service.ts";
 import type { Request } from "express";
 import { GroupAccessService } from "../access/group-access.service.ts";
 import { BlockedUserService } from "../access/blockeduser.service.ts";
+import { RealtimeGateway } from "../realtime/realtime.gateway.ts";
 
 @Controller('/user')
 export class UserController {
-  constructor(private userSerivce: UserService, private groupAccessService: GroupAccessService, private blockedUserService: BlockedUserService) { }
+  constructor(private userService: UserService, private groupAccessService: GroupAccessService, private blockedUserService: BlockedUserService, private realtimeGateway: RealtimeGateway) { }
 
   @Get('/search')
   @UseGuards(JwtAuthGuard)
   async getUsers(@Req() req: Request, @Query('q') value: string) {
     value = value.replaceAll(' ', '');
     const user = req.user!;
-    const foundUsers = await this.userSerivce.findAllExcept(user.userId, value);
+    const foundUsers = await this.userService.findAllExcept(user.userId, value);
     return {
       foundUsers
+    }
+  }
+
+  @Get('/blockedUsers')
+  @UseGuards(JwtAuthGuard)
+  async getBlockedUsers(@Req() req: Request) {
+    const ownUserId = req.user!.userId;
+    const users = await this.blockedUserService.getBlockedUsers(ownUserId);
+    return {
+      users
     }
   }
 
@@ -25,7 +36,7 @@ export class UserController {
   async getUser(@Req() req: Request, @Param() params: any) {
     const ownUserId = req.user!.userId;
     const userId: number = params.userId;
-    const user = await this.userSerivce.findUser(userId);
+    const user = await this.userService.findUser(userId);
     const existingDmId = await this.groupAccessService.findDmGroupId(ownUserId, userId);
     if (!user) throw new HttpException("User not found!", HttpStatus.NOT_FOUND);
     return {
@@ -34,14 +45,18 @@ export class UserController {
     }
   }
 
-  @Get('/blockedUsers')
+  @Post('/:userId/unblock')
   @UseGuards(JwtAuthGuard)
-  async getBlockedUserse(@Req() req: Request) {
-    const ownUserId = req.user!.userId;
-    const users = await this.blockedUserService.getBlockedUsers(ownUserId);
+  async unblockUser(@Req() req: Request, @Param() params: any) {
+    const fromUserId = req.user!.userId;
+    const toUserId: number = params.userId;
 
-    return {
-      users
+    const blocked = await this.blockedUserService.unblockUser(fromUserId, toUserId);
+    if (blocked && blocked.dmId) {
+      const dmId = blocked.dmId;
+      const groupMetadata = await this.groupAccessService.findGroupMetadata(fromUserId, dmId);
+      this.realtimeGateway.emitGroupMetadata(groupMetadata, dmId);
     }
+    return { blocked };
   }
 }

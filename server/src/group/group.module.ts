@@ -7,13 +7,13 @@ import { GroupAccessModule } from "../access/group-access.module.ts";
 import { AuthModule } from "../auth/auth.module.ts";
 import { GroupGateway } from "./group.gateway.ts";
 import { TypingService } from "./typing.service.ts";
-import { ConnectedSocketsService } from "./connectedsockets.service.ts";
+import { RealtimeModule } from "../realtime/realtime.module.ts";
 
 @Module({
   controllers: [GroupController],
-  imports: [UserModule, MessageModule, GroupAccessModule, AuthModule],
-  providers: [GroupService, GroupGateway, TypingService, ConnectedSocketsService],
-  exports: [GroupService, ConnectedSocketsService],
+  imports: [UserModule, MessageModule, GroupAccessModule, AuthModule, RealtimeModule],
+  providers: [GroupService, GroupGateway, TypingService],
+  exports: [GroupService],
 })
 export class GroupModule {
   constructor() { }

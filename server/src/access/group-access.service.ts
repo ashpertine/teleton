@@ -35,6 +35,20 @@ export class GroupAccessService {
     )).limit(1))[0] ?? null;
   }
 
+  async findGroupMetadata(userId: number, groupId: number) {
+    const group = await this.findGroupWithAuthorize(userId, groupId);
+    const grpUsers = await this.findGroupUserWithUser(groupId);
+    return {
+      meta: group,
+      users: grpUsers,
+    };
+  }
+
+  async findGroupWithAuthorize(userId: number, groupId: number) {
+    const { group } = await this.handleGroupAccess(userId, groupId);
+    return group;
+  }
+
   async handleGroupAccess(userId: number, groupId: number) {
     const missingMsg = "Group/DM not found!";
     const grpUser = (await this.db.select().from(groupUser).where(and(eq(groupUser.userId, userId), eq(groupUser.groupId, groupId))).limit(1))[0]

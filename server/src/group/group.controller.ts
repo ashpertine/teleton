@@ -5,12 +5,12 @@ import type { Request } from "express";
 import { JwtAuthGuard } from "../auth/jwt.guard.ts";
 import { modifyGroupDto, NewDmDto, newGrpDto } from "./group.dto.ts";
 import { MessageService } from "../message/message.service.ts";
-import { GroupGateway } from "./group.gateway.ts";
 import { GroupAccessService } from "../access/group-access.service.ts";
+import { RealtimeGateway } from "../realtime/realtime.gateway.ts";
 
 @Controller('/group')
 export class GroupController {
-  constructor(private groupService: GroupService, private groupAccessService: GroupAccessService, private messageService: MessageService, private groupGateway: GroupGateway) { }
+  constructor(private groupService: GroupService, private groupAccessService: GroupAccessService, private messageService: MessageService, private realtimeGateway: RealtimeGateway) { }
 
   @Get("/myGroups")
   @UseGuards(JwtAuthGuard)
@@ -40,7 +40,7 @@ export class GroupController {
     const user = req.user!;
     const groupId: number = Number(params.groupId);
     if (isNaN(groupId)) throw new HttpException("Invalid groupId provided.", HttpStatus.BAD_REQUEST);
-    await this.groupService.findGroupWithAuthorize(user.userId, groupId);
+    await this.groupAccessService.findGroupWithAuthorize(user.userId, groupId);
     const messageData: MessageData = await this.messageService.findMessageData(groupId, nextCursor);
     return {
       messageData
@@ -53,7 +53,7 @@ export class GroupController {
     const user = req.user!;
     const newDmGroup = await this.groupService.insertDm(user.userId, newDmDto.toUser, newDmDto.inviteMsg);
     const groupUserIds = (await this.groupAccessService.findGroupUserWithUser(newDmGroup.id)).map(groupUser => groupUser.userId).filter(id => id !== null);
-    this.groupGateway.emitNewGroupListData(groupUserIds, newDmGroup.id);
+    this.realtimeGateway.emitNewGroupListData(groupUserIds, newDmGroup.id);
     return {
       newDmGroup
     }
@@ -66,7 +66,7 @@ export class GroupController {
     const { selectedUsers, name } = newGrpDto;
     const newGroup = await this.groupService.insertGroup(user.userId, selectedUsers, name ?? null);
     const groupUserIds = (await this.groupAccessService.findGroupUserWithUser(newGroup.id)).map(groupUser => groupUser.userId).filter(id => id !== null);
-    this.groupGateway.emitNewGroupListData(groupUserIds, newGroup.id);
+    this.realtimeGateway.emitNewGroupListData(groupUserIds, newGroup.id);
     return {
       newGroup
     }

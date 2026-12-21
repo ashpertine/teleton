@@ -8,6 +8,7 @@ import { GroupModule } from './group/group.module.ts';
 import { AppGateway } from './app.gateway.ts';
 import { MessageModule } from './message/message.module.ts';
 import { GroupAccessModule } from './access/group-access.module.ts';
+import { RealtimeModule } from './realtime/realtime.module.ts';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { GroupAccessModule } from './access/group-access.module.ts';
     GroupModule,
     GroupAccessModule,
     MessageModule,
+    RealtimeModule
   ],
   controllers: [AppController],
   providers: [AppService, AppGateway],

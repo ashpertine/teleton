@@ -71,13 +71,13 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
     return acc;
   }, new Map<string, string>()) : new Map<string, string>(), [groupData]);
 
-  const unchanged = useMemo(() => groupData ? 
+  const unchanged = useMemo(() => groupData ?
     groupNameValue === groupData.meta.name &&
-    groupDescValue === groupData.meta.description 
-    : true, 
+    groupDescValue === groupData.meta.description
+    : true,
     [groupData, groupNameValue, groupDescValue]
   );
-  
+
   useEffect(() => {
     if (message) {
       setError(message);
@@ -93,18 +93,18 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
   }, [loaderData.group, loaderData.message]);
 
   useEffect(() => {
-    if(group) {
+    if (group) {
       setGroupNameValue(group.meta.name ?? "");
       setGroupDescValue(group.meta.description ?? "");
     }
   }
-  , [loaderData.group, loaderData.message]);
+    , [loaderData.group, loaderData.message]);
 
 
   function resetText(attr: string, setValue: React.Dispatch<React.SetStateAction<any>>) {
     if (Array.from(editableTextMap.keys()).length === 0) return;
     const element = document.getElementById("group-form-section")?.querySelector(`#${attr}`) ?? null;
-    if(!element || !(element instanceof HTMLInputElement) && !(element instanceof HTMLTextAreaElement)) return;
+    if (!element || !(element instanceof HTMLInputElement) && !(element instanceof HTMLTextAreaElement)) return;
 
     const text = editableTextMap.get(attr);
     setValue(text ?? element.value);
@@ -169,13 +169,13 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
                   <label htmlFor="name">Group Name</label>
                   <button type="button" onClick={() => resetText("name", setGroupNameValue)} className={`${buttonStyle} bg-mist-200 text-mist-900`}>Reset</button>
                 </div>
-                <input type="text" name="name" id="name" value={groupNameValue} className="bg-mist-700 rounded-sm p-1 min-w-0 focus:outline-1 focus:outline-mist-600" onChange={(e) => setGroupNameValue(e.target.value)}/>
+                <input type="text" name="name" id="name" value={groupNameValue} className="bg-mist-700 rounded-sm p-1 min-w-0 focus:outline-1 focus:outline-mist-600" onChange={(e) => setGroupNameValue(e.target.value)} />
 
                 <div className="flex items-center justify-between">
                   <label htmlFor="description">Description</label>
                   <button type="button" onClick={() => resetText("description", setGroupDescValue)} className={`${buttonStyle} bg-mist-200 text-mist-900`}>Reset</button>
                 </div>
-                <textarea name="description" id="description" value={groupDescValue} className="bg-mist-700 rounded-sm p-1 min-w-0 focus:outline-1 focus:outline-mist-600 resize-none" rows={10} onChange={(e) => setGroupDescValue(e.target.value)}/>
+                <textarea name="description" id="description" value={groupDescValue} className="bg-mist-700 rounded-sm p-1 min-w-0 focus:outline-1 focus:outline-mist-600 resize-none" rows={10} onChange={(e) => setGroupDescValue(e.target.value)} />
 
                 <div className="flex justify-end gap-4">
                   <NavLink to={`/group/${params.groupId}`} className={`${buttonStyle} bg-mist-50 text-mist-900`}>Back to Group</NavLink>

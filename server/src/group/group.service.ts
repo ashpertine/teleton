@@ -19,20 +19,13 @@ export class GroupService {
     private groupAccessService: GroupAccessService
   ) { }
 
-  async findGroupWithAuthorize(userId: number, groupId: number) {
-    const { group } = await this.groupAccessService.handleGroupAccess(userId, groupId);
-    return group;
-  }
-
   // only returns first x messages
   async findAllGroupData(userId: number, groupId: number) {
-    const group = await this.findGroupWithAuthorize(userId, groupId);
-    const limit = 5;
-    const grpUsers = await this.groupAccessService.findGroupUserWithUser(groupId);
+    const groupMetadata = await this.groupAccessService.findGroupMetadata(userId, groupId);
     const messageData = await this.messageService.findMessageData(groupId);
     return {
-      meta: group,
-      users: grpUsers,
+      meta: groupMetadata.meta,
+      users: groupMetadata.users,
       messageData
     } as GetGroupData
   }
@@ -170,7 +163,7 @@ export class GroupService {
   }
 
   async rejectInvite(userId: number, groupId: number): Promise<number> {
-    const group = await this.findGroupWithAuthorize(userId, groupId);
+    const group = await this.groupAccessService.findGroupWithAuthorize(userId, groupId);
     if (group.is_dm) return this.rejectDmInvite(userId, groupId);
     else return this.rejectGroupInvite(userId, groupId);
   }

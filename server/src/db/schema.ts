@@ -78,8 +78,8 @@ export type ActivityAction = (typeof grpActivityActionEnum.enumValues)[number];
 
 export const blockedUser = pgTable("blocked_user", {
   fromUserId: integer().references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
-  toUserId: integer().references(() => user.id, { onDelete: "cascade", "onUpdate": "cascade" }),
-  dmId: integer().references(() => group.id, { onDelete: "set null", "onUpdate": "cascade" }),
+  toUserId: integer().references(() => user.id, { onDelete: "cascade", onUpdate: "cascade" }),
+  dmId: integer().references(() => group.id, { onDelete: "set null", onUpdate: "cascade" }),
   created_at: timestamp().defaultNow().notNull(),
 }, (table) => [
   primaryKey({ columns: [table.fromUserId, table.toUserId] })

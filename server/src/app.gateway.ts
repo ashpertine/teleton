@@ -4,7 +4,7 @@ import { AuthService } from "./auth/auth.service.ts";
 import { HttpToWsExceptionFilter } from "./filters/httpToWs.ts";
 import { Socket, Server } from "socket.io";
 import { SafeUser } from "./db/schema.ts";
-import { ConnectedSocketsService } from "./group/connectedsockets.service.ts";
+import { ConnectedSocketsService } from "./realtime/connectedsockets.service.ts";
 
 // TODO: expired Jwt tokens should disconnect the client
 
