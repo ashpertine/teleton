@@ -24,6 +24,16 @@ export class RealtimeGateway {
     });
   };
 
+  // takes all of a user's sockets (every open tab) out of the group's room
+  async removeFromGroup(userId: number, groupId: number) {
+    const sockets = (await this.server.fetchSockets()).filter(socket => socket.data.user?.id === userId);
+    sockets.forEach(socket => {
+      socket.leave(getRoomName(groupId));
+      socket.emit(groupEvents.grpListData, { groupId });
+      socket.emit(groupEvents.grpLeaveData, { groupId });
+    });
+  }
+
   emitGroupMetadata(group: Omit<GetGroupData, "messageData">, groupId: number) {
     this.server.to(getRoomName(groupId)).emit(groupEvents.modifiedGrpMetadata, {
       group

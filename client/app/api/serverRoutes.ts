@@ -15,6 +15,7 @@ export const serverRoutes = {
     base: (id: number) => `/api/group/${id}`,
     messages: (id: number) => `/api/group/${id}/messages`,
     myGroups: "/api/group/myGroups",
+    leave: (id: number) => `/api/group/${id}/leave`,
     new: {
       dmChat: "/api/group/new/dmChat",
       grpChat: "/api/group/new/grpChat"

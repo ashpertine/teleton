@@ -3,7 +3,7 @@ import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { group, Group, groupUser, user, GroupUser, SafeUser, groupActivityLog, GroupActivityLog, blockedUser } from "../db/schema.ts";
 import type { GetGroupData, GroupListItem } from "../types/custom.js";
-import { eq, and, getColumns, inArray, not } from "drizzle-orm";
+import { eq, and, getColumns, inArray, not, or, ne } from "drizzle-orm";
 import { UserService } from "../users/user.service.ts";
 import { DatabaseError } from "pg";
 import { MessageService } from "../message/message.service.ts";
@@ -31,7 +31,10 @@ export class GroupService {
   }
 
   async findGroupsByUser(userId: number): Promise<GroupListItem[]> {
-    const groups: Group[] = await this.db.select(getColumns(group)).from(group).innerJoin(groupUser, eq(group.id, groupUser.groupId)).where(eq(groupUser.userId, userId));
+    const groups: Group[] = await this.db.select(getColumns(group)).from(group).innerJoin(groupUser, eq(group.id, groupUser.groupId)).where(and(
+      eq(groupUser.userId, userId),
+      or(eq(group.is_dm, true), ne(groupUser.role, "left"))
+    ));
     const dmGroups = groups.filter(grp => grp.is_dm === true).map(grp => grp.id);
     if (dmGroups.length > 0) {
       const { password, ...safeUserColumns } = getColumns(user);
@@ -134,7 +137,7 @@ export class GroupService {
   }
 
   async modifyGroup(userId: number, groupId: number, data: { name?: string, description?: string }) {
-    const actGroupUser = (await this.db.select().from(groupUser).where(eq(groupUser.userId, userId)).limit(1))[0];
+    const actGroupUser = (await this.db.select().from(groupUser).where(and(eq(groupUser.userId, userId), eq(groupUser.groupId, groupId))).limit(1))[0];
     if (!actGroupUser) throw new HttpException("User not found.", HttpStatus.NOT_FOUND);
 
     const isAdmin = actGroupUser.role === "admin";
@@ -147,6 +150,42 @@ export class GroupService {
     if (!updated) throw new HttpException("Group not found.", HttpStatus.NOT_FOUND);
 
     return updated;
+  }
+
+  async leaveGroup(userId: number, groupId: number) {
+    return await this.db.transaction(async (tx) => {
+      // lock the group so two admins leaving at once can't leave it without one
+      const found = (await tx.select().from(group).where(eq(group.id, groupId)).for("update"))[0];
+      if (!found) throw new HttpException("Group/DM not found!", HttpStatus.NOT_FOUND);
+      if (found.is_dm) throw new HttpException("You cannot leave a DM.", HttpStatus.BAD_REQUEST);
+
+      const members = await tx.select().from(groupUser).where(eq(groupUser.groupId, groupId));
+      const leaver = members.find(m => m.userId === userId);
+      if (!leaver || leaver.role === "left") throw new HttpException("Group/DM not found!", HttpStatus.NOT_FOUND);
+      if (leaver.role === "invited") throw new HttpException("Reject the invitation instead of leaving.", HttpStatus.BAD_REQUEST);
+
+      const remaining = members
+        .filter(m => m.userId !== userId && (m.role === "admin" || m.role === "member"))
+        .sort((a, b) => (a.joined_at?.getTime() ?? 0) - (b.joined_at?.getTime() ?? 0));
+
+      // nobody left in the chat: remove it, along with its messages and pending invites
+      if (remaining.length === 0) {
+        await tx.delete(group).where(eq(group.id, groupId));
+        const invitedUserIds = members.filter(m => m.role === "invited").map(m => m.userId).filter(id => id !== null);
+        return { deleted: true, invitedUserIds };
+      }
+
+      await tx.update(groupUser).set({ role: "left" }).where(and(eq(groupUser.userId, userId), eq(groupUser.groupId, groupId)));
+      await tx.insert(groupActivityLog).values([{ groupId, actionUserId: userId, targetUserId: null, action: "MEMBER_LEAVE" }]);
+
+      if (!remaining.some(m => m.role === "admin")) {
+        const newAdminId = remaining[0]!.userId!;
+        await tx.update(groupUser).set({ role: "admin" }).where(and(eq(groupUser.userId, newAdminId), eq(groupUser.groupId, groupId)));
+        await tx.insert(groupActivityLog).values([{ groupId, actionUserId: userId, targetUserId: newAdminId, action: "ADMIN_SET" }]);
+      }
+
+      return { deleted: false, invitedUserIds: [] as number[] };
+    });
   }
 
   async acceptGroupInvite(userId: number, groupId: number) {

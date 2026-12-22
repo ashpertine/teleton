@@ -1,7 +1,7 @@
-import { groupDataApi, modifyGrpApi } from "~/api/group";
+import { groupDataApi, leaveGrpApi, modifyGrpApi } from "~/api/group";
 import type { Route } from "./+types/messagePageAbout";
 import type { MessagePageLoaderProps } from "../../types/pages";
-import { replace, Form, NavLink, useOutletContext } from "react-router";
+import { replace, Form, NavLink, useNavigate, useOutletContext } from "react-router";
 import { FetchError } from "~/api/jsonFetch";
 import React, { useEffect, useMemo, useState } from "react";
 import type { GetGroupData } from "../../types/api";
@@ -64,6 +64,9 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
   const [showBlockModal, setShowBlockModal] = useState<boolean>(false);
   const [blockError, setBlockError] = useState<string | null>(null);
   const [blocked, setBlocked] = useState<boolean>(false);
+  const [showLeaveModal, setShowLeaveModal] = useState<boolean>(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+  const navigate = useNavigate();
 
 
   const isDm = useMemo(() => groupData?.meta.is_dm ?? false, [groupData]);
@@ -75,6 +78,9 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
     if (typeof value === "string") acc.set(key, value);
     return acc;
   }, new Map<string, string>()) : new Map<string, string>(), [groupData]);
+
+  const members = useMemo(() => groupData?.users.filter(user => user.role !== "left") ?? [], [groupData]);
+  const canLeave = members.some(user => user.userId === currentUser?.id && user.role !== "invited");
 
   const unchanged = useMemo(() => groupData ?
     groupNameValue === groupData.meta.name &&
@@ -116,6 +122,16 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
     } catch (error) {
       setBlockError((error as Error).message);
       setShowBlockModal(false);
+    }
+  }
+
+  async function handleLeave() {
+    setShowLeaveModal(false);
+    try {
+      await leaveGrpApi(Number(params.groupId));
+      navigate('/');
+    } catch (error) {
+      setLeaveError((error as Error).message);
     }
   }
 
@@ -222,10 +238,10 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
 
             <section className="mt-4">
               <div className="bg-mist-800 p-4 rounded-xl">
-                <h2 className="text-3xl text-mist-50 flex justify-between">Users <i className="text-mist-400 select-none not-italic">{groupData?.users.length}</i></h2>
+                <h2 className="text-3xl text-mist-50 flex justify-between">Users <i className="text-mist-400 select-none not-italic">{members.length}</i></h2>
                 <hr className="text-mist-600 mt-2 mb-2" />
                 <ul className="divide-y divide-mist-700 rounded-lg border border-mist-700 bg-mist-800">
-                  {groupData?.users.map((user) => {
+                  {members.map((user) => {
                     const isInvited = user.role === "invited";
                     return (
                       <li
@@ -258,6 +274,24 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
                 </ul>
               </div>
             </section>
+
+            {canLeave ? (
+              <section className="mt-4 flex flex-col gap-2">
+                {leaveError ? <ErrorMessageBox message={leaveError} /> : null}
+                <button type="button" onClick={() => setShowLeaveModal(true)} className={`${buttonStyle} bg-red-600 text-mist-50 self-start`}>
+                  Leave Group
+                </button>
+                <ModalContent
+                  show={showLeaveModal}
+                  setShow={setShowLeaveModal}
+                  action={handleLeave}
+                  title="Leave this group?"
+                  description={members.filter(user => user.role !== "invited").length === 1
+                    ? "You are the last member, so the group and its messages will be permanently deleted."
+                    : "You will lose access to this chat and its messages, and cannot rejoin."}
+                />
+              </section>
+            ) : null}
           </div>
         }
       </div>

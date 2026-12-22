@@ -7,10 +7,13 @@ import { modifyGroupDto, NewDmDto, newGrpDto } from "./group.dto.ts";
 import { MessageService } from "../message/message.service.ts";
 import { GroupAccessService } from "../access/group-access.service.ts";
 import { RealtimeGateway } from "../realtime/realtime.gateway.ts";
+import { TypingService } from "./typing.service.ts";
+import { groupEvents } from "../gatewayEvents.ts";
+import { getRoomName } from "../socketRoomName.ts";
 
 @Controller('/group')
 export class GroupController {
-  constructor(private groupService: GroupService, private groupAccessService: GroupAccessService, private messageService: MessageService, private realtimeGateway: RealtimeGateway) { }
+  constructor(private groupService: GroupService, private groupAccessService: GroupAccessService, private messageService: MessageService, private realtimeGateway: RealtimeGateway, private typingService: TypingService) { }
 
   @Get("/myGroups")
   @UseGuards(JwtAuthGuard)
@@ -70,6 +73,27 @@ export class GroupController {
     return {
       newGroup
     }
+  }
+
+  @Post('/:groupId/leave')
+  @UseGuards(JwtAuthGuard)
+  async leaveGroup(@Req() req: Request, @Param('groupId', ParseIntPipe) groupId: number) {
+    const userId = req.user!.userId;
+    const { deleted, invitedUserIds } = await this.groupService.leaveGroup(userId, groupId);
+
+    await this.realtimeGateway.removeFromGroup(userId, groupId);
+    const usersTyping = this.typingService.deleteFromMap(getRoomName(groupId), userId);
+
+    if (deleted) {
+      for (const invitedUserId of invitedUserIds) await this.realtimeGateway.removeFromGroup(invitedUserId, groupId);
+    } else {
+      this.realtimeGateway.server.to(getRoomName(groupId)).emit(groupEvents.typingData, { usersTyping, isTyping: false });
+      const meta = (await this.groupAccessService.findGroup(groupId))!;
+      const users = await this.groupAccessService.findGroupUserWithUser(groupId);
+      this.realtimeGateway.emitGroupMetadata({ meta, users }, groupId);
+    }
+
+    return { groupId };
   }
 
   @Patch('/:groupId')

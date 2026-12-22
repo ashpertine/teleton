@@ -1,4 +1,4 @@
-import { ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, SubscribeMessage, WebSocketGateway, WebSocketServer, WsException } from "@nestjs/websockets";
+import { ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, SubscribeMessage, WebSocketGateway, WebSocketServer } from "@nestjs/websockets";
 import { UseFilters } from "@nestjs/common";
 import { HttpToWsExceptionFilter } from "../filters/httpToWs.ts";
 import { DeleteMessageDto, EditMessageDto, NewMessageDto, ReadMessageDto } from "../message/message.dto.ts";
@@ -35,8 +35,7 @@ export class GroupGateway {
     const userId: number = (client.data.user as SafeUser).id;
     const groupId: number = data.groupId;
 
-    const groupUser = await this.groupAccessService.findGroupUserByGroup(userId, groupId);
-    if (!groupUser) throw new WsException("You cannot join this chat.");
+    await this.groupAccessService.findGroupWithAuthorize(userId, groupId);
 
     // leave all current active rooms
     const rooms = Array.from(client.rooms).filter(room => room.includes(groupKey));

@@ -55,6 +55,8 @@ export class GroupAccessService {
     if (!grpUser) throw new HttpException(missingMsg, HttpStatus.NOT_FOUND);
     const group = await this.findGroup(groupId);
     if (!group) throw new HttpException(missingMsg, HttpStatus.NOT_FOUND);
+    // a "left" DM stays visible (blocking uses it), a left group chat does not
+    if (!group.is_dm && grpUser.role === "left") throw new HttpException(missingMsg, HttpStatus.NOT_FOUND);
 
     return { grpUser, group };
   }

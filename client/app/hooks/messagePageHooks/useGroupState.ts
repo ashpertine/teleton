@@ -22,9 +22,9 @@ export function useGroupState(groupData: GetGroupData | null, setError: React.Di
     const otherUsers = groupData.users.filter(x => x.userId !== user.id);
     const invitedUsers = otherUsers.filter(user => user.role === "invited");
     const activeUsers = groupData.users.filter(user => user.role !== "left");
-    const dmInactive = activeUsers.length < 2;
+    const dmInactive = groupData.meta.is_dm && activeUsers.length < 2;
 
-    const dmBlockedByOtherUser = dmInactive && groupData.meta.is_dm && activeUsers.some(u => u.userId === user.id);
+    const dmBlockedByOtherUser = dmInactive && activeUsers.some(u => u.userId === user.id);
 
     const noOfInvitedUsers = invitedUsers.length;
     if (!thisUser) {

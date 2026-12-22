@@ -45,3 +45,8 @@ export async function modifyGrpApi(groupId: number, name: string | FormDataEntry
 
   return result.data!.group;
 }
+
+export async function leaveGrpApi(groupId: number): Promise<void> {
+  const result = await jsonFetch<{ groupId: number }>("POST", serverRoutes.group.leave(groupId), null, getToken());
+  handleFetchError(result);
+}

@@ -2,7 +2,7 @@ import { useEffect, useState, type RefObject } from "react";
 import type { GetGroupData, MessageWithRead } from "../../../types/api";
 import type { Socket } from "socket.io-client";
 import type { MessagePageLoaderProps } from "../../../types/pages";
-import { useOutletContext } from "react-router";
+import { useNavigate, useOutletContext } from "react-router";
 import type { UserContext } from "~/routes/routeGuards/common";
 
 export function useMsgSocketListeners(groupData: GetGroupData | null,
@@ -13,6 +13,7 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
 
   const [usersTyping, setUsersTyping] = useState<number[]>([]);
   const { user } = useOutletContext<UserContext>();
+  const navigate = useNavigate();
 
   // Enter room
   useEffect(() => {
@@ -116,6 +117,12 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
       return onEditMsgData(data);
     }
 
+    // this user left (possibly from another tab), or the group was deleted
+    function onGrpLeaveData(data: { groupId: number }) {
+      if (data.groupId === groupData?.meta.id) navigate('/');
+    }
+
+    mainSocket.on('group:grp_leave_data', onGrpLeaveData);
     mainSocket.on('group:new_grp_data', onNewGrpData);
     mainSocket.on('group:modified_grp_metadata', onModifiedGroupMetadata);
     mainSocket.on('group:new_msg_data', onNewMsgData);
@@ -124,11 +131,12 @@ export function useMsgSocketListeners(groupData: GetGroupData | null,
     mainSocket.on('group:user_typing_data', onUserTypingData);
     mainSocket.on('group:read_msg_data', onReadMsgData);
     return () => {
+      mainSocket.off('group:grp_leave_data', onGrpLeaveData);
       mainSocket.off('group:new_grp_data', onNewGrpData);
       mainSocket.off('group:modified_grp_metadata', onModifiedGroupMetadata);
       mainSocket.off('group:new_msg_data', onNewMsgData);
-      mainSocket.on('group:edit_msg_data', onEditMsgData);
-      mainSocket.on('group:delete_msg_data', onDeleteMsgData);
+      mainSocket.off('group:edit_msg_data', onEditMsgData);
+      mainSocket.off('group:delete_msg_data', onDeleteMsgData);
       mainSocket.off('group:user_typing_data', onUserTypingData);
       mainSocket.off('group:read_msg_data', onReadMsgData);
     }
