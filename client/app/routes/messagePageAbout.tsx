@@ -12,6 +12,8 @@ import buttonStyle from "~/components/generic/ButtonStyle";
 import formatDate from "~/components/helpers/date";
 import { type UserContext } from "./routeGuards/common";
 import avatarColors from "~/components/generic/avatarColors";
+import { ModalContent } from "~/components/generic/Modal";
+import { blockUserApi } from "~/api/user";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const groupId = params.groupId;
@@ -59,6 +61,9 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
 
   const [groupNameValue, setGroupNameValue] = useState<string>("");
   const [groupDescValue, setGroupDescValue] = useState<string>("");
+  const [showBlockModal, setShowBlockModal] = useState<boolean>(false);
+  const [blockError, setBlockError] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState<boolean>(false);
 
 
   const isDm = useMemo(() => groupData?.meta.is_dm ?? false, [groupData]);
@@ -100,6 +105,19 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
   }
     , [loaderData.group, loaderData.message]);
 
+
+  async function handleBlock() {
+    if (!otherUser) return;
+    try {
+      await blockUserApi(otherUser.userId);
+      setBlocked(true);
+      setBlockError(null);
+      setShowBlockModal(false);
+    } catch (error) {
+      setBlockError((error as Error).message);
+      setShowBlockModal(false);
+    }
+  }
 
   function resetText(attr: string, setValue: React.Dispatch<React.SetStateAction<any>>) {
     if (Array.from(editableTextMap.keys()).length === 0) return;
@@ -150,9 +168,27 @@ export default function MessagePageAbout({ loaderData, actionData, params }: Rou
                 <p className="text-mist-100">{formatDate(otherUser.joined_at, true)}</p>
               </div>
 
-              <div className="flex justify-end">
+              {blockError ? <ErrorMessageBox message={blockError} /> : null}
+              {blocked ? <SuccessMessageBox message={`${otherUser.username} has been blocked.`} /> : null}
+
+              <div className="flex justify-between gap-4">
+                <button
+                  type="button"
+                  onClick={() => setShowBlockModal(true)}
+                  className={`${buttonStyle} bg-red-600 text-mist-50`}
+                  disabled={blocked}
+                >
+                  Block User
+                </button>
                 <NavLink to={`/group/${params.groupId}`} className={`${buttonStyle} bg-mist-50 text-mist-900`}>Back to Chat</NavLink>
               </div>
+              <ModalContent
+                show={showBlockModal}
+                setShow={setShowBlockModal}
+                action={handleBlock}
+                title={`Block ${otherUser.username}?`}
+                description="You will no longer be able to message each other. You can unblock them later from your profile."
+              />
             </div>
           ) : null
         ) :

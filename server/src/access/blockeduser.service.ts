@@ -1,17 +1,28 @@
-import { Injectable } from "@nestjs/common";
+import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { BlockedUser, blockedUser, groupUser, user } from "../db/schema.ts";
 import { type DbOrTx } from "../types/custom.ts";
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, DrizzleQueryError, eq, inArray, or } from "drizzle-orm";
+import { DatabaseError } from "pg";
 
 @Injectable()
 export class BlockedUserService {
   constructor(@InjectDrizzle() private readonly db: NodePgDatabase) { }
 
   async add(fromUserId: number, toUserId: number, dmId: number | null, executor: DbOrTx = this.db) {
+    try {
+      const blocked = (await executor.insert(blockedUser).values([{ fromUserId, toUserId, dmId }]).returning())[0]!;
+      if(dmId) await executor.update(groupUser).set({ role: "left", }).where(and(eq(groupUser.userId, fromUserId), eq(groupUser.groupId, dmId)));
 
-    await executor.insert(blockedUser).values([{ fromUserId, toUserId, dmId }]);
+      return blocked;
+    } catch(error) {
+      if(error instanceof DrizzleQueryError && error.cause instanceof DatabaseError && error.cause.code === "23505") {
+        throw new HttpException("You have already blocked this user.", HttpStatus.BAD_REQUEST);
+      }
+
+      throw error;
+    }
   }
 
   async hasBlocked(firstUserId: number, secondUserId: number, executor: DbOrTx = this.db) {
@@ -48,7 +59,7 @@ export class BlockedUserService {
     const blocked = this.db.transaction(async (tx) => {
       const blocked = (await tx.delete(blockedUser).where(and(eq(blockedUser.fromUserId, fromUserId), eq(blockedUser.toUserId, toUserId))).returning())[0] ?? null;
       if (blocked && blocked.dmId) {
-        await tx.update(groupUser).set({ role: "member", joined_at: new Date() }).where(and(eq(groupUser.groupId, blocked.dmId), eq(groupUser.userId, toUserId), eq(groupUser.role, "left")));
+        await tx.update(groupUser).set({ role: "member", joined_at: new Date() }).where(and(eq(groupUser.groupId, blocked.dmId), eq(groupUser.userId, fromUserId), eq(groupUser.role, "left")));
       }
       return blocked;
     });

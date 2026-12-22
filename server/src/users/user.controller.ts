@@ -35,7 +35,7 @@ export class UserController {
   @UseGuards(JwtAuthGuard)
   async getUser(@Req() req: Request, @Param() params: any) {
     const ownUserId = req.user!.userId;
-    const userId: number = params.userId;
+    const userId: number = Number(params.userId);
     const user = await this.userService.findUser(userId);
     const existingDmId = await this.groupAccessService.findDmGroupId(ownUserId, userId);
     if (!user) throw new HttpException("User not found!", HttpStatus.NOT_FOUND);
@@ -45,11 +45,28 @@ export class UserController {
     }
   }
 
+  @Post('/:userId/block')
+  @UseGuards(JwtAuthGuard)
+  async blockUser(@Req() req: Request, @Param() params: any) {
+    const fromUserId = req.user!.userId;
+    const toUserId: number = Number(params.userId);
+
+    const existingDm = await this.groupAccessService.findDmGroupId(fromUserId, toUserId);
+    const blocked = await this.blockedUserService.add(fromUserId, toUserId, existingDm);
+    if (blocked && blocked.dmId) {
+      const dmId = blocked.dmId;
+      const groupMetadata = await this.groupAccessService.findGroupMetadata(fromUserId, dmId);
+      this.realtimeGateway.emitGroupMetadata(groupMetadata, dmId);
+    }
+
+    return { blocked };
+  }
+
   @Post('/:userId/unblock')
   @UseGuards(JwtAuthGuard)
   async unblockUser(@Req() req: Request, @Param() params: any) {
     const fromUserId = req.user!.userId;
-    const toUserId: number = params.userId;
+    const toUserId: number = Number(params.userId);
 
     const blocked = await this.blockedUserService.unblockUser(fromUserId, toUserId);
     if (blocked && blocked.dmId) {

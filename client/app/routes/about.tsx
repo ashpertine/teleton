@@ -5,9 +5,10 @@ import { HomepageMargin } from "~/components/HomepageMargin";
 import avatarColors from "~/components/generic/avatarColors";
 import buttonStyle from "~/components/generic/ButtonStyle";
 import formatDate from "~/components/helpers/date";
-import { getBlockedUsersApi } from "~/api/user";
+import { getBlockedUsersApi, unblockUserApi } from "~/api/user";
 import type { User } from "../../types/api";
 import ErrorMessageBox from "~/components/generic/ErrorMessageBox";
+import { useEffect, useState } from "react";
 
 export function meta({ }: Route.MetaArgs) {
   return [
@@ -32,7 +33,12 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 export default function AboutPage({ loaderData }: Route.ComponentProps) {
   const { user } = useOutletContext<UserContext>();
   const navigate = useNavigate();
-  const { blockedUsers, message } = loaderData;
+  const { blockedUsers: bu, message } = loaderData;
+  const [blockedUsers, setBlockedUsers] = useState<User[]>([]);
+
+  useEffect(() => {
+    setBlockedUsers(bu);
+  }, [loaderData.blockedUsers]);
 
   if (!user) return null;
 
@@ -43,7 +49,13 @@ export default function AboutPage({ loaderData }: Route.ComponentProps) {
     navigate("/login", { replace: true });
   }
 
-  // TODO: add unblock user
+  async function unblockUser(userId: number) {
+    const blocked = await unblockUserApi(userId);
+    if(blocked) {
+      const { users: bu } = await getBlockedUsersApi();
+      setBlockedUsers(bu);
+    }
+  }
 
   if (message) {
     return <ErrorMessageBox message={message} />
@@ -99,7 +111,9 @@ export default function AboutPage({ loaderData }: Route.ComponentProps) {
               >
                 <div className={`${userAvatarColor} size-10 shrink-0 rounded-full flex items-center justify-center text-xl font-semibold text-white select-none`}>
                   {u.username.charAt(0).toUpperCase()}
-                </div>{u.username}
+                </div>
+                <span>{u.username}</span>
+                <button type="button" className={`${buttonStyle} bg-mist-300 text-mist-900`} onClick={() => unblockUser(u.id)}>Unblock</button>
               </li>
             }
             )}

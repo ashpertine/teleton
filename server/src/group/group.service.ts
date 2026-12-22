@@ -177,9 +177,9 @@ export class GroupService {
       const otherUser = (await tx.select().from(groupUser).where(eq(groupUser.groupId, groupId))).filter(gu => gu.userId !== userId && gu.role === "admin")[0];
       if (!otherUser || !otherUser.userId) throw new HttpException("Error finding other DM creator.", HttpStatus.NOT_FOUND);
 
-      await tx.update(groupUser).set({ role: "left", }).where(and(eq(groupUser.userId, userId), eq(groupUser.groupId, groupId)));
       await tx.insert(groupActivityLog).values([{ groupId, actionUserId: userId, targetUserId: null, action: "INVITE_REJECT" }]);
 
+      // service removes sets user role as left
       await this.blockedUserSerivce.add(userId, otherUser.userId, groupId, tx);
     });
 

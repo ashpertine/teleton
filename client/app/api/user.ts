@@ -24,6 +24,13 @@ export async function getBlockedUsersApi() {
   return result.data!;
 }
 
+export async function blockUserApi(userId: number) {
+  const result = await jsonFetch<{ blocked: BlockedUser }>("POST", `${serverRoutes.user.block(userId)}`, null, getToken());
+  handleFetchError(result);
+
+  return result.data!.blocked;
+}
+
 export async function unblockUserApi(userId: number) {
   const result = await jsonFetch<{ blocked: BlockedUser | null }>("POST", `${serverRoutes.user.unblock(userId)}`, null, getToken());
   handleFetchError(result);
